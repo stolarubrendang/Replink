@@ -1,0 +1,192 @@
+Prompt 1 — Account Page (Profile)
+
+Paste:
+
+Build src/pages/Account.tsx and the components below. Keep the global system (matte black #0B0B0C, off-white #F3F3F3, Bebas Neue headers, Space Grotesk numerals, Inter body). No gradients.
+
+Files
+
+src/pages/Account.tsx (page shell + layout)
+
+src/components/profile/ProfileHeader.tsx
+
+src/components/profile/ProfileStats.tsx
+
+src/components/profile/ProfileAbout.tsx
+
+src/components/profile/ProfileGallery.tsx
+
+src/components/profile/ProfileProgress.tsx
+
+src/data/profile.ts (seed)
+
+Layout
+
+Header band (full width): circular avatar, name (Bebas), headline, location. Right side: “Edit Profile” button (teal #28D1B4).
+
+Two columns (lg+):
+
+Left: ProfileStats, ProfileAbout, ProfileProgress.
+
+Right: ProfileGallery (poster hover).
+
+Specs
+
+ProfileStats: three stat tiles (Installs, Revenue, Blitzes). Numerals class poster-num-lg or poster-num-xl on xl. Small label under each.
+
+ProfileAbout: editable textarea fields (Bio, Experience, Goals). Save → toast “Saved.” Keep dark cards bg-white/05.
+
+ProfileProgress: “Profile Strength” bar (0–100), earned badges (chips), “Recent Milestones” list (date • text).
+
+ProfileGallery: 3-col grid desktop, 2-col tablet, 1-col mobile. Each item = blurred grayscale image by default; hover unblurs and reveals bottom CTA bar (caption + “View”). Use the same reveal pattern as Recognition cards.
+
+Interactions
+
+Count-up animation for stat numerals when first in view.
+
+Gallery items: group + group-hover:blur-0 + bottom reveal bar.
+
+Seed (src/data/profile.ts)
+
+export const profile = {
+  name: 'Sarah Chen', headline: 'Senior Solar Rep', location: 'Austin, TX',
+  avatar: '/avatars/sarah.png',
+  stats: { installs: 472, revenue: 1020000, blitzes: 18 },
+  about: { bio: 'Door-to-door solar closer.', exp: 'Sunrun, Vivint', goals: 'Hit Golden Door' },
+  strength: 78,
+  badges: ['Rookie of Month','Top Closer','Team Lead'],
+  milestones: [
+    { date:'2025-08-02', text:'100 installs YTD' },
+    { date:'2025-07-15', text:'$250k quarter revenue' }
+  ],
+  gallery: [
+    { img:'/gallery/win1.jpg', caption:'Phoenix Blitz – 18 installs' },
+    { img:'/gallery/win2.jpg', caption:'Team dinner' },
+    { img:'/gallery/win3.jpg', caption:'Golden Door push' }
+  ]
+};
+
+
+Acceptance
+
+Poster typography everywhere.
+
+Stats use Space Grotesk with font-feature-settings:"tnum".
+
+Gallery hover reveal matches Recognition.
+
+No blue/purple; accents only with teal on CTAs.
+
+Prompt 2 — Recognition Page
+
+Paste:
+
+Build src/pages/Recognition.tsx and the components below. Keep poster style. Accents = teal #28D1B4.
+
+Files
+
+src/pages/Recognition.tsx
+
+src/components/recognition/LeaderboardStrip.tsx
+
+src/components/recognition/SpotlightCarousel.tsx
+
+src/components/recognition/RecognitionPosterCard.tsx
+
+src/data/recognition.ts (seed)
+
+Layout
+
+LeaderboardStrip at top: horizontally scrollable (on mobile), shows rank • name • org • revenue. Tabular numerals.
+
+SpotlightCarousel: three slides, each a split poster (left big text/right grayscale photo + grain).
+
+Slide A: Golden Door Winner (name, org, $750,000).
+
+Slide B: Rookie of the Month (name, installs or revenue).
+
+Slide C: Team Record (org, installs + revenue).
+
+Recognition grid: poster cards for milestones (1M Revenue, 600 Installs, Rookie, Record Week). Default blur → hover unblur + bottom CTA bar (“View Profile”).
+
+Card/API Specs
+
+RecognitionPosterCard props: { img, statValue, statLabel, name, org, ctaLabel='View Profile' }.
+
+Default state: grayscale + slight blur + oversized stat (poster-num-lg or poster-num-xl).
+
+Hover: remove blur, slide-in bottom bar (bg-white/10 backdrop-blur) with name • org • CTA (teal underline).
+
+Leaderboard formatting
+
+Use a CSS grid with 4 columns on desktop; on mobile, make it a horizontal scroll strip.
+
+Numerals: Space Grotesk with font-feature-settings:"tnum".
+
+Seed (src/data/recognition.ts)
+
+export const leaderboard = [
+  { rank:1, name:'Marcus Rodriguez', org:'Tesla', revenue: 925000 },
+  { rank:2, name:'Sarah Chen', org:'Ripple Fiber', revenue: 813000 },
+  // …
+];
+export const spotlights = [
+  { kind:'goldenDoor', title:'Golden Door', name:'Marcus Rodriguez', org:'Tesla', stat:'$750,000', img:'/spot/gold.jpg' },
+  { kind:'rookie', title:'Rookie of the Month', name:'Emily Rodriguez', org:'Sunrun', stat:'$7,669', img:'/spot/rookie.jpg' },
+  { kind:'team', title:'Team Record', name:'Vivint Austin', org:'Vivint', stat:'320 Installs • $2.4M', img:'/spot/team.jpg' }
+];
+export const posters = [
+  { img:'/rec/1m.jpg', statValue:'1M', statLabel:'Revenue', name:'Sarah Chen', org:'Ripple Fiber' },
+  { img:'/rec/600.jpg', statValue:'600', statLabel:'Installs', name:'Dylan Walker', org:'Sunrun' },
+  { img:'/rec/rookie.jpg', statValue:'Rookie', statLabel:'of the Month', name:'Emily Rodriguez', org:'Tesla Energy' },
+  { img:'/rec/127.jpg', statValue:'127', statLabel:'Team Installs', name:'Vivint Austin', org:'Vivint' }
+];
+
+
+Core Markup patterns
+
+Split poster slide (carousel):
+
+<section className="grid md:grid-cols-2 items-stretch">
+  <div className="p-8 md:p-14 flex flex-col justify-end">
+    <h2 className="poster-head-xl">Golden Door</h2>
+    <div className="poster-num-xl mt-2">$750,000</div>
+    <div className="mt-3 text-xs uppercase opacity-80">Marcus Rodriguez • Tesla</div>
+  </div>
+  <div className="relative overflow-hidden">
+    <img src={img} className="w-full h-full object-cover grayscale brightness-90" />
+    <div className="absolute inset-0 grain mix-blend-overlay opacity-30" />
+  </div>
+</section>
+
+
+Recognition poster card (hover reveal):
+
+<div className="group relative rounded-2xl overflow-hidden bg-black">
+  <img src={img} className="h-64 w-full object-cover grayscale blur-[2px] brightness-90 transition-all duration-300 group-hover:blur-0"/>
+  <div className="absolute left-5 bottom-5">
+    <div className="poster-num-lg">{statValue}</div>
+    <div className="uppercase text-xs opacity-80">{statLabel}</div>
+  </div>
+  <div className="absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 transition-all duration-300 bg-white/10 backdrop-blur px-4 py-3 flex items-center justify-between">
+    <span className="text-sm">{name} • {org}</span>
+    <a className="text-[#28D1B4] underline">View Profile</a>
+  </div>
+</div>
+
+
+Interactions
+
+Count-up when poster/slide first enters viewport.
+
+Carousel auto-advance 5s with arrows + dots; swipe on mobile.
+
+Acceptance
+
+Leaderboard uses tabular numerals and aligns cleanly.
+
+Spotlights are split posters (not centered banners).
+
+Poster grid hover unblurs and reveals CTA bar.
+
+Accent teal only; no blue/purple/red UI.
