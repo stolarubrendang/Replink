@@ -132,7 +132,7 @@ export const messagesData: Message[] = [
     id: "msg-5",
     conversationId: "conv-1",
     senderId: "sarah-chen",
-    content: "Shoughts on this presentation?",
+    content: "Thoughts on this presentation?",
     timestamp: new Date(Date.now() - 30000),
     isUser: false
   },
