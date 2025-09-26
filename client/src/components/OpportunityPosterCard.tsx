@@ -44,7 +44,7 @@ export default function OpportunityPosterCard({ opportunity }: OpportunityPoster
 
         {/* Avg Earnings - Big */}
         <div className="text-center py-2">
-          <div className="poster-num text-[clamp(32px,4.8vw,72px)] leading-[0.9] text-[#FF5F1F]" data-testid={`earnings-${opportunity.id}`}>
+          <div className="poster-num-lg text-[#FF5F1F]" data-testid={`earnings-${opportunity.id}`}>
             {opportunity.avgEarnings}
           </div>
           <p className="poster-head text-sm uppercase text-[#9ca3af] tracking-wider">/WEEK</p>
