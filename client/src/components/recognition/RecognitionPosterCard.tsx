@@ -1,3 +1,5 @@
+import { useLocation } from "wouter";
+
 interface RecognitionPosterCardProps {
   img: string;
   statValue: string;
@@ -15,8 +17,13 @@ export default function RecognitionPosterCard({
   org, 
   ctaLabel = 'View Profile' 
 }: RecognitionPosterCardProps) {
+  const [, setLocation] = useLocation();
+  
+  const handleViewProfile = () => {
+    setLocation('/account');
+  };
   return (
-    <div className="group relative rounded-2xl overflow-hidden bg-black" data-testid={`recognition-card-${name.replace(/\s+/g, '-').toLowerCase()}`}>
+    <div className="group relative rounded-2xl overflow-hidden bg-[#0B0B0C]" data-testid={`recognition-card-${name.replace(/\s+/g, '-').toLowerCase()}`}>
       {/* Image with default blur that removes on hover */}
       <img 
         src={img} 
@@ -40,11 +47,15 @@ export default function RecognitionPosterCard({
       </div>
       
       {/* Sliding bottom CTA bar (hidden by default, slides up on hover) */}
-      <div className="absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 transition-all duration-300 bg-white/10 backdrop-blur px-4 py-3 flex items-center justify-between">
+      <div className="absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 transition-all duration-300 bg-[#F3F3F3]/10 backdrop-blur px-4 py-3 flex items-center justify-between">
         <span className="text-sm text-[#F3F3F3]" data-testid={`person-info-${name.replace(/\s+/g, '-').toLowerCase()}`}>
           {name} • {org}
         </span>
-        <button className="text-[#28D1B4] underline text-sm" data-testid={`cta-${name.replace(/\s+/g, '-').toLowerCase()}`}>
+        <button 
+          onClick={handleViewProfile}
+          className="text-[#28D1B4] underline text-sm hover:text-[#28D1B4]/80 transition-colors" 
+          data-testid={`cta-${name.replace(/\s+/g, '-').toLowerCase()}`}
+        >
           {ctaLabel}
         </button>
       </div>

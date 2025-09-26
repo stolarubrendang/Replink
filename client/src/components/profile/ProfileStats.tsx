@@ -62,7 +62,7 @@ function StatCard({ value, label, testId }: StatCardProps) {
   return (
     <div 
       ref={ref}
-      className="bg-white/5 border border-[#333] rounded-xl p-6 text-center"
+      className="bg-[#F3F3F3]/5 border border-[#28D1B4]/20 rounded-xl p-6 text-center"
       data-testid={`stat-card-${testId}`}
     >
       <div 
@@ -71,7 +71,7 @@ function StatCard({ value, label, testId }: StatCardProps) {
       >
         {label === 'Revenue' ? `$${formatValue(displayValue)}` : formatValue(displayValue)}
       </div>
-      <p className="poster-head text-sm uppercase text-[#9ca3af] tracking-wider mt-2" data-testid={`stat-label-${testId}`}>
+      <p className="poster-head text-sm uppercase text-[#F3F3F3]/70 tracking-wider mt-2" data-testid={`stat-label-${testId}`}>
         {label}
       </p>
     </div>

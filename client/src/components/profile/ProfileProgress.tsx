@@ -8,9 +8,9 @@ export default function ProfileProgress() {
       </h2>
 
       {/* Profile Strength */}
-      <div className="bg-white/5 border border-[#333] rounded-xl p-6">
+      <div className="bg-[#F3F3F3]/5 border border-[#28D1B4]/20 rounded-xl p-6">
         <div className="flex justify-between items-center mb-4">
-          <span className="poster-head text-sm uppercase text-[#9ca3af] tracking-wider">
+          <span className="poster-head text-sm uppercase text-[#F3F3F3]/70 tracking-wider">
             Profile Strength
           </span>
           <span className="poster-num text-[#F3F3F3]" data-testid="strength-percentage">
@@ -19,7 +19,7 @@ export default function ProfileProgress() {
         </div>
         
         {/* Progress Bar */}
-        <div className="w-full bg-[#333] rounded-full h-3">
+        <div className="w-full bg-[#F3F3F3]/20 rounded-full h-3">
           <div 
             className="bg-[#28D1B4] h-3 rounded-full transition-all duration-1000 ease-out"
             style={{ width: `${profile.strength}%` }}
@@ -29,8 +29,8 @@ export default function ProfileProgress() {
       </div>
 
       {/* Badges */}
-      <div className="bg-white/5 border border-[#333] rounded-xl p-6">
-        <h3 className="poster-head text-sm uppercase text-[#9ca3af] tracking-wider mb-4">
+      <div className="bg-[#F3F3F3]/5 border border-[#28D1B4]/20 rounded-xl p-6">
+        <h3 className="poster-head text-sm uppercase text-[#F3F3F3]/70 tracking-wider mb-4">
           Badges
         </h3>
         <div className="flex flex-wrap gap-2">
@@ -47,8 +47,8 @@ export default function ProfileProgress() {
       </div>
 
       {/* Recent Milestones */}
-      <div className="bg-white/5 border border-[#333] rounded-xl p-6">
-        <h3 className="poster-head text-sm uppercase text-[#9ca3af] tracking-wider mb-4">
+      <div className="bg-[#F3F3F3]/5 border border-[#28D1B4]/20 rounded-xl p-6">
+        <h3 className="poster-head text-sm uppercase text-[#F3F3F3]/70 tracking-wider mb-4">
           Recent Milestones
         </h3>
         <div className="space-y-3">
@@ -60,7 +60,7 @@ export default function ProfileProgress() {
             >
               <div className="w-2 h-2 bg-[#28D1B4] rounded-full mt-2 flex-shrink-0"></div>
               <div className="flex-1">
-                <div className="flex items-center space-x-2 text-sm text-[#9ca3af]">
+                <div className="flex items-center space-x-2 text-sm text-[#F3F3F3]/70">
                   <span data-testid={`milestone-date-${index}`}>
                     {new Date(milestone.date).toLocaleDateString('en-US', { 
                       month: 'short', 

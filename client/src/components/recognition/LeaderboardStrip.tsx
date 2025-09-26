@@ -11,7 +11,7 @@ export default function LeaderboardStrip() {
   };
 
   return (
-    <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-6">
+    <div className="bg-[#0B0B0C] border border-[#28D1B4]/20 rounded-xl p-6">
       <h2 className="poster-head text-xl text-[#F3F3F3] uppercase mb-6" data-testid="leaderboard-heading">
         Top Performers
       </h2>
@@ -20,10 +20,10 @@ export default function LeaderboardStrip() {
       <div className="hidden md:block">
         <div className="grid grid-cols-4 gap-6 text-sm">
           {/* Header */}
-          <div className="poster-head uppercase text-[#9ca3af] tracking-wider">Rank</div>
-          <div className="poster-head uppercase text-[#9ca3af] tracking-wider">Name</div>
-          <div className="poster-head uppercase text-[#9ca3af] tracking-wider">Organization</div>
-          <div className="poster-head uppercase text-[#9ca3af] tracking-wider">Revenue</div>
+          <div className="poster-head uppercase text-[#F3F3F3]/70 tracking-wider">Rank</div>
+          <div className="poster-head uppercase text-[#F3F3F3]/70 tracking-wider">Name</div>
+          <div className="poster-head uppercase text-[#F3F3F3]/70 tracking-wider">Organization</div>
+          <div className="poster-head uppercase text-[#F3F3F3]/70 tracking-wider">Revenue</div>
           
           {/* Data rows */}
           {leaderboard.map((entry) => (
@@ -34,7 +34,7 @@ export default function LeaderboardStrip() {
               <div className="py-3 text-[#F3F3F3]" data-testid={`name-${entry.rank}`}>
                 {entry.name}
               </div>
-              <div className="py-3 text-[#9ca3af]" data-testid={`org-${entry.rank}`}>
+              <div className="py-3 text-[#F3F3F3]/70" data-testid={`org-${entry.rank}`}>
                 {entry.org}
               </div>
               <div className="py-3 poster-num text-[#28D1B4] font-feature-settings-tnum" data-testid={`revenue-${entry.rank}`}>
@@ -51,7 +51,7 @@ export default function LeaderboardStrip() {
           {leaderboard.map((entry) => (
             <div 
               key={entry.rank}
-              className="flex-shrink-0 bg-white/5 border border-[#333] rounded-lg p-4 min-w-[200px]"
+              className="flex-shrink-0 bg-[#F3F3F3]/5 border border-[#28D1B4]/20 rounded-lg p-4 min-w-[200px]"
               data-testid={`leaderboard-card-${entry.rank}`}
             >
               <div className="text-center space-y-2">
@@ -61,7 +61,7 @@ export default function LeaderboardStrip() {
                 <div className="text-[#F3F3F3] font-medium" data-testid={`mobile-name-${entry.rank}`}>
                   {entry.name}
                 </div>
-                <div className="text-[#9ca3af] text-sm" data-testid={`mobile-org-${entry.rank}`}>
+                <div className="text-[#F3F3F3]/70 text-sm" data-testid={`mobile-org-${entry.rank}`}>
                   {entry.org}
                 </div>
                 <div className="poster-num text-[#28D1B4] font-feature-settings-tnum" data-testid={`mobile-revenue-${entry.rank}`}>

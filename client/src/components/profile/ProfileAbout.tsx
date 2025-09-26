@@ -50,7 +50,7 @@ export default function ProfileAbout() {
             </button>
             <button 
               onClick={handleCancel}
-              className="px-4 py-2 border border-[#333] text-[#9ca3af] poster-head text-sm uppercase tracking-wide hover:border-[#28D1B4] hover:text-[#28D1B4] transition-colors"
+              className="px-4 py-2 border border-[#28D1B4]/20 text-[#F3F3F3]/70 poster-head text-sm uppercase tracking-wide hover:border-[#28D1B4] hover:text-[#28D1B4] transition-colors"
               data-testid="button-cancel-about"
             >
               Cancel
@@ -61,15 +61,15 @@ export default function ProfileAbout() {
 
       <div className="space-y-4">
         {/* Bio */}
-        <div className="bg-white/5 border border-[#333] rounded-xl p-4">
-          <label className="poster-head text-sm uppercase text-[#9ca3af] tracking-wider mb-2 block">
+        <div className="bg-[#F3F3F3]/5 border border-[#28D1B4]/20 rounded-xl p-4">
+          <label className="poster-head text-sm uppercase text-[#F3F3F3]/70 tracking-wider mb-2 block">
             Bio
           </label>
           {isEditing ? (
             <textarea
               value={bio}
               onChange={(e) => setBio(e.target.value)}
-              className="w-full bg-transparent text-[#F3F3F3] border border-[#333] rounded p-3 focus:border-[#28D1B4] focus:outline-none resize-none"
+              className="w-full bg-transparent text-[#F3F3F3] border border-[#28D1B4]/20 rounded p-3 focus:border-[#28D1B4] focus:outline-none resize-none"
               rows={3}
               data-testid="input-bio"
             />
@@ -81,15 +81,15 @@ export default function ProfileAbout() {
         </div>
 
         {/* Experience */}
-        <div className="bg-white/5 border border-[#333] rounded-xl p-4">
-          <label className="poster-head text-sm uppercase text-[#9ca3af] tracking-wider mb-2 block">
+        <div className="bg-[#F3F3F3]/5 border border-[#28D1B4]/20 rounded-xl p-4">
+          <label className="poster-head text-sm uppercase text-[#F3F3F3]/70 tracking-wider mb-2 block">
             Experience
           </label>
           {isEditing ? (
             <textarea
               value={experience}
               onChange={(e) => setExperience(e.target.value)}
-              className="w-full bg-transparent text-[#F3F3F3] border border-[#333] rounded p-3 focus:border-[#28D1B4] focus:outline-none resize-none"
+              className="w-full bg-transparent text-[#F3F3F3] border border-[#28D1B4]/20 rounded p-3 focus:border-[#28D1B4] focus:outline-none resize-none"
               rows={3}
               data-testid="input-experience"
             />
@@ -101,15 +101,15 @@ export default function ProfileAbout() {
         </div>
 
         {/* Goals */}
-        <div className="bg-white/5 border border-[#333] rounded-xl p-4">
-          <label className="poster-head text-sm uppercase text-[#9ca3af] tracking-wider mb-2 block">
+        <div className="bg-[#F3F3F3]/5 border border-[#28D1B4]/20 rounded-xl p-4">
+          <label className="poster-head text-sm uppercase text-[#F3F3F3]/70 tracking-wider mb-2 block">
             Goals
           </label>
           {isEditing ? (
             <textarea
               value={goals}
               onChange={(e) => setGoals(e.target.value)}
-              className="w-full bg-transparent text-[#F3F3F3] border border-[#333] rounded p-3 focus:border-[#28D1B4] focus:outline-none resize-none"
+              className="w-full bg-transparent text-[#F3F3F3] border border-[#28D1B4]/20 rounded p-3 focus:border-[#28D1B4] focus:outline-none resize-none"
               rows={3}
               data-testid="input-goals"
             />

@@ -21,7 +21,7 @@ function GalleryItem({ img, caption, index }: GalleryItemProps) {
       />
       
       {/* Sliding CTA Bar - same pattern as Recognition cards */}
-      <div className="absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 transition-all duration-300 bg-white/10 backdrop-blur px-4 py-3 flex items-center justify-between">
+      <div className="absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 transition-all duration-300 bg-[#F3F3F3]/10 backdrop-blur px-4 py-3 flex items-center justify-between">
         <span className="text-sm text-[#F3F3F3]" data-testid={`gallery-caption-${index}`}>
           {caption}
         </span>

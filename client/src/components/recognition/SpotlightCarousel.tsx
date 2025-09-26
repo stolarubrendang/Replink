@@ -29,18 +29,18 @@ export default function SpotlightCarousel() {
   const currentSpotlight = spotlights[currentSlide];
 
   return (
-    <div className="relative bg-[#1a1a1a] border border-[#333] rounded-xl overflow-hidden" data-testid="spotlight-carousel">
+    <div className="relative bg-[#0B0B0C] border border-[#28D1B4]/20 rounded-xl overflow-hidden" data-testid="spotlight-carousel">
       {/* Main carousel content */}
       <section className="grid md:grid-cols-2 items-stretch min-h-[400px]">
         {/* Left side: Text content */}
-        <div className="p-8 md:p-14 flex flex-col justify-end bg-gradient-to-br from-[#1a1a1a] to-[#0B0B0C]">
+        <div className="p-8 md:p-14 flex flex-col justify-end bg-[#0B0B0C]">
           <h2 className="poster-head-xl text-[#F3F3F3] uppercase" data-testid={`spotlight-title-${currentSlide}`}>
             {currentSpotlight.title}
           </h2>
           <div className="poster-num-xl text-[#28D1B4] mt-2" data-testid={`spotlight-stat-${currentSlide}`}>
             {currentSpotlight.stat}
           </div>
-          <div className="mt-3 text-xs uppercase opacity-80 text-[#9ca3af] poster-head tracking-wider" data-testid={`spotlight-person-${currentSlide}`}>
+          <div className="mt-3 text-xs uppercase opacity-80 text-[#F3F3F3] poster-head tracking-wider" data-testid={`spotlight-person-${currentSlide}`}>
             {currentSpotlight.name} • {currentSpotlight.org}
           </div>
         </div>
@@ -66,7 +66,7 @@ export default function SpotlightCarousel() {
       {/* Navigation arrows */}
       <button 
         onClick={prevSlide}
-        className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-black/50 backdrop-blur border border-[#333] rounded-full flex items-center justify-center text-[#F3F3F3] hover:bg-black/70 transition-colors"
+        className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-[#0B0B0C]/80 backdrop-blur border border-[#28D1B4]/20 rounded-full flex items-center justify-center text-[#F3F3F3] hover:bg-[#0B0B0C] transition-colors"
         data-testid="carousel-prev"
       >
         <ChevronLeft className="w-5 h-5" />
@@ -74,7 +74,7 @@ export default function SpotlightCarousel() {
       
       <button 
         onClick={nextSlide}
-        className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-black/50 backdrop-blur border border-[#333] rounded-full flex items-center justify-center text-[#F3F3F3] hover:bg-black/70 transition-colors"
+        className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-[#0B0B0C]/80 backdrop-blur border border-[#28D1B4]/20 rounded-full flex items-center justify-center text-[#F3F3F3] hover:bg-[#0B0B0C] transition-colors"
         data-testid="carousel-next"
       >
         <ChevronRight className="w-5 h-5" />
@@ -87,7 +87,7 @@ export default function SpotlightCarousel() {
             key={index}
             onClick={() => goToSlide(index)}
             className={`w-2 h-2 rounded-full transition-colors ${
-              index === currentSlide ? 'bg-[#28D1B4]' : 'bg-white/30'
+              index === currentSlide ? 'bg-[#28D1B4]' : 'bg-[#F3F3F3]/30'
             }`}
             data-testid={`carousel-dot-${index}`}
           />
