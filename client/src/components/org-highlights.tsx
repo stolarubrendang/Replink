@@ -7,20 +7,11 @@ export default function OrgHighlights() {
     queryKey: ["/api/org-highlights"],
   });
 
-  const getOrgBgColor = (orgName: string) => {
-    if (orgName.includes("VIVINT")) return "bg-blue-500";
-    if (orgName.includes("TESLA")) return "bg-red-500";
-    if (orgName.includes("SUNRUN")) return "bg-yellow-500";
-    return "bg-green-500";
-  };
-
   if (isLoading) {
     return (
-      <section className="py-20 grain-texture relative">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center">
-            <div className="text-6xl font-bebas text-foreground">LOADING HIGHLIGHTS...</div>
-          </div>
+      <section className="py-20 bg-[#0B0B0C] flex items-center justify-center">
+        <div className="text-center">
+          <div className="poster-head text-6xl">LOADING HIGHLIGHTS...</div>
         </div>
       </section>
     );
@@ -47,41 +38,20 @@ export default function OrgHighlights() {
               transition={{ duration: 0.6, delay: index * 0.1 }}
               className="w-full"
             >
-              <div
-                className="relative overflow-hidden rounded-xl bg-black group cursor-pointer hover:-translate-y-1 hover:shadow-xl transition-all duration-300"
-                data-testid={`org-highlight-card-${highlight.id}`}
-              >
-              <img
-                src={highlight.imageUrl}
-                alt={`${highlight.orgName} Team Success`}
-                className="w-full h-64 object-cover grayscale blur-sm transition-all duration-300 group-hover:blur-0"
-              />
-              <div className="absolute inset-0 bg-black/40"></div>
-              
-              <div className="absolute left-4 bottom-4">
-                <div className="poster-head text-4xl md:text-5xl text-[#28D1B4]" data-testid={`stat-${highlight.id}`}>
-                  {highlight.stat}
+              <div className="relative h-[360px] rounded-2xl overflow-hidden" data-testid={`org-highlight-card-${highlight.id}`}>
+                <img 
+                  src={highlight.imageUrl} 
+                  alt={`${highlight.orgName} Team Success`}
+                  className="w-full h-full object-cover grayscale brightness-90" 
+                />
+                <div className="absolute left-6 bottom-6">
+                  <div className="poster-num text-[clamp(44px,5vw,96px)]" data-testid={`stat-${highlight.id}`}>
+                    {highlight.stat}
+                  </div>
+                  <div className="uppercase text-xs opacity-80" data-testid={`stat-label-${highlight.id}`}>
+                    {highlight.statLabel} • {highlight.orgName}
+                  </div>
                 </div>
-                <div className="uppercase tracking-widest text-xs opacity-80 text-[#F3F3F3]">
-                  {highlight.statLabel}
-                </div>
-                <div className="poster-head text-lg text-[#28D1B4] mt-1" data-testid={`org-name-${highlight.id}`}>
-                  {highlight.orgName}
-                </div>
-              </div>
-              
-              <div className="absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 transition-all duration-300 bg-white/10 backdrop-blur px-4 py-3 flex items-center justify-between">
-                <span className="text-sm text-[#F3F3F3]" data-testid={`team-type-${highlight.id}`}>
-                  {highlight.teamType} • {highlight.orgName}
-                </span>
-                <a 
-                  className="text-[#28D1B4] underline text-sm" 
-                  href="#"
-                  data-testid={`button-join-${highlight.id}`}
-                >
-                  Join Team
-                </a>
-              </div>
               </div>
             </motion.div>
           ))}

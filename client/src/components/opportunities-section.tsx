@@ -10,10 +10,10 @@ export default function OpportunitiesSection() {
 
   const getOrgBgColor = (orgName: string) => {
     switch (orgName) {
-      case "SUNRUN": return "bg-yellow-500";
-      case "VIVINT": return "bg-blue-500";
-      case "ADT": return "bg-red-600";
-      default: return "bg-accent";
+      case "SUNRUN": return "bg-[#FF5F1F]";
+      case "VIVINT": return "bg-[#FF5F1F]";
+      case "ADT": return "bg-[#FF5F1F]";
+      default: return "bg-[#FF5F1F]";
     }
   };
 
@@ -65,7 +65,7 @@ export default function OpportunitiesSection() {
                 </div>
                 
                 <div className="text-center">
-                  <div className="poster-num text-[clamp(36px,4.5vw,72px)] text-[#FF5F1F] leading-none" data-testid={`earnings-${opportunity.id}`}>
+                  <div className="poster-num text-[clamp(32px,4.5vw,72px)] text-[#FF5F1F] leading-none" data-testid={`earnings-${opportunity.id}`}>
                     {opportunity.avgEarnings}
                   </div>
                   <p className="poster-head text-sm uppercase text-[#9ca3af] tracking-wider mt-1">/WEEK</p>
@@ -111,7 +111,7 @@ export default function OpportunitiesSection() {
                 </div>
                 
                 <button 
-                  className="w-full bg-[#F3F3F3] text-black poster-head py-3 rounded-lg tracking-wide hover:opacity-90 transition-opacity uppercase"
+                  className="bg-[#F3F3F3] text-black px-4 py-3 rounded-md hover:opacity-90 poster-head tracking-wide transition-opacity uppercase w-full"
                   data-testid={`button-apply-${opportunity.id}`}
                 >
                   APPLY NOW

@@ -15,3 +15,28 @@ html,body,#root{ background:#0B0B0C; color:#F3F3F3; }
 .poster-head{ font-family:var(--font-display); letter-spacing:.01em; text-transform:uppercase; }
 .poster-num{ font-family:var(--font-num); font-feature-settings:"tnum"; letter-spacing:-.02em; }
 .grain{ background-image:radial-gradient(rgba(255,255,255,.03) 1px,transparent 1px); background-size:3px 3px; }
+
+/* Micro-animations */
+.count-up {
+  animation: countUpOnce 2s ease-out;
+}
+
+@keyframes countUpOnce {
+  from { 
+    opacity: 0; 
+    transform: translateY(20px); 
+  }
+  to { 
+    opacity: 1; 
+    transform: translateY(0); 
+  }
+}
+
+.poster-card {
+  transition: all 0.3s ease;
+}
+
+.poster-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+}

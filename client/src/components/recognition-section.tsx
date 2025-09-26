@@ -80,30 +80,30 @@ export default function RecognitionSection() {
               <img
                 src={recognition.imageUrl}
                 alt={`${recognition.repName} - ${recognition.statLabel}`}
-                className="w-full h-56 object-cover grayscale blur-sm transition-all duration-300 group-hover:blur-0"
+                className="h-64 w-full object-cover grayscale blur-[2px] brightness-90 transition-all duration-300 group-hover:blur-0"
               />
               <div className="absolute inset-0 bg-black/40"></div>
               
-              <div className="absolute left-4 bottom-4">
+              <div className="absolute left-5 bottom-5">
                 {recognition.type === "rookie" ? (
                   <div>
-                    <div className="poster-head text-3xl md:text-5xl text-[#28D1B4]">ROOKIE</div>
-                    <div className="uppercase tracking-widest text-xs opacity-80 text-[#F3F3F3]">OF THE MONTH</div>
+                    <div className="poster-num text-6xl text-[#28D1B4]">ROOKIE</div>
+                    <div className="uppercase text-xs opacity-80">OF THE MONTH</div>
                   </div>
                 ) : (
                   <div>
-                    <div className="poster-head text-3xl md:text-5xl text-[#28D1B4]">{recognition.stat}</div>
-                    <div className="uppercase tracking-widest text-xs opacity-80 text-[#F3F3F3]">{recognition.statLabel}</div>
+                    <div className="poster-num text-6xl text-[#28D1B4]">{recognition.stat}</div>
+                    <div className="uppercase text-xs opacity-80">{recognition.statLabel}</div>
                   </div>
                 )}
               </div>
               
-              <div className="absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 transition-all duration-300 bg-white/10 backdrop-blur px-4 py-3 flex items-center justify-between">
-                <span className="text-sm text-[#F3F3F3]" data-testid={`rep-name-${recognition.id}`}>
+              <div className="absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 transition-all duration-300 bg-white/10 backdrop-blur px-4 py-3 flex justify-between">
+                <span className="text-sm" data-testid={`rep-name-${recognition.id}`}>
                   {recognition.repName} • {recognition.orgName}
                 </span>
                 <a 
-                  className="text-[#28D1B4] underline text-sm" 
+                  className="text-[color:var(--teal)] underline" 
                   href="#"
                   data-testid={`button-view-${recognition.id}`}
                 >

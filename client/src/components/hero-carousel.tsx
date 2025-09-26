@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Star, Zap } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { HeroSlide } from "@shared/schema";
 
@@ -29,30 +29,11 @@ export default function HeroCarousel() {
     setCurrentSlide((prev) => (prev + 1) % slides.length);
   };
 
-  const getAccentColor = (color: string) => {
-    switch (color) {
-      case "orange": return "text-[hsl(25,95%,55%)]";
-      case "red": return "text-[hsl(0,84%,55%)]";
-      case "teal": return "text-[hsl(180,84%,55%)]";
-      default: return "text-accent";
-    }
-  };
-
-  const getIconForSlide = (slide: HeroSlide) => {
-    if (slide.title.includes("GOLDEN DOOR")) {
-      return <Star className="w-12 h-12" fill="currentColor" />;
-    }
-    if (slide.title.includes("ROOKIE")) {
-      return <Zap className="w-12 h-12" />;
-    }
-    return null;
-  };
-
   if (isLoading) {
     return (
-      <section className="relative h-screen grain-texture overflow-hidden flex items-center justify-center">
+      <section className="h-screen bg-[#0B0B0C] flex items-center justify-center">
         <div className="text-center">
-          <div className="text-6xl font-bebas text-foreground">LOADING...</div>
+          <div className="poster-head text-6xl">LOADING...</div>
         </div>
       </section>
     );
@@ -60,9 +41,9 @@ export default function HeroCarousel() {
 
   if (slides.length === 0) {
     return (
-      <section className="relative h-screen grain-texture overflow-hidden flex items-center justify-center">
+      <section className="h-screen bg-[#0B0B0C] flex items-center justify-center">
         <div className="text-center">
-          <div className="text-6xl font-bebas text-foreground">NO SLIDES AVAILABLE</div>
+          <div className="poster-head text-6xl">NO SLIDES AVAILABLE</div>
         </div>
       </section>
     );
@@ -71,7 +52,7 @@ export default function HeroCarousel() {
   const currentSlideData = slides[currentSlide];
 
   return (
-    <section className="relative h-screen grain overflow-hidden bg-[#0B0B0C]" data-testid="hero-carousel">
+    <section className="relative h-screen bg-[#0B0B0C]" data-testid="hero-carousel">
       <AnimatePresence mode="wait">
         <motion.div
           key={currentSlide}
@@ -79,75 +60,22 @@ export default function HeroCarousel() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.5 }}
-          className="relative h-full"
+          className="h-full"
         >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full">
-            <div className="grid md:grid-cols-2 h-full items-center gap-12">
-              {/* Left Column - Text Content */}
-              <div className="space-y-6">
-                <motion.h1 
-                  initial={{ y: 20, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  transition={{ delay: 0.2 }}
-                  className="poster-head text-[clamp(40px,6vw,96px)] leading-[0.9] uppercase text-[#F3F3F3]"
-                >
-                  {currentSlideData.title}
-                </motion.h1>
-                {currentSlideData.subtitle && (
-                  <motion.div 
-                    initial={{ y: 20, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    transition={{ delay: 0.3 }}
-                    className="poster-head text-xl uppercase opacity-80 text-[#F3F3F3]"
-                  >
-                    {currentSlideData.subtitle}
-                  </motion.div>
-                )}
-                <motion.div 
-                  initial={{ y: 20, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  transition={{ delay: 0.4 }}
-                  className="poster-num text-[clamp(48px,8vw,128px)] leading-[0.85] text-[#F3F3F3] count-animation"
-                >
-                  {currentSlideData.stat}
-                </motion.div>
-                <motion.div 
-                  initial={{ y: 20, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  transition={{ delay: 0.5 }}
-                  className="poster-head text-lg uppercase opacity-60 text-[#F3F3F3] tracking-wider"
-                >
-                  {currentSlideData.statLabel}
-                </motion.div>
-                <motion.div 
-                  initial={{ y: 20, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  transition={{ delay: 0.6 }}
-                  className="flex items-center space-x-3 text-[#F3F3F3] opacity-80"
-                >
-                  <span className="text-2xl">{getIconForSlide(currentSlideData) ? "🏆" : "⚡"}</span>
-                  <span className="font-inter text-sm">
-                    {currentSlideData.repName} • {currentSlideData.orgName}
-                  </span>
-                </motion.div>
-              </div>
-
-              {/* Right Column - Image */}
-              <motion.div 
-                initial={{ x: 40, opacity: 0 }}
-                animate={{ x: 0, opacity: 1 }}
-                transition={{ delay: 0.3 }}
-                className="relative h-[80vh] md:h-full"
-              >
-                <img
-                  src={currentSlideData.imageUrl}
-                  alt={`${currentSlideData.repName} - ${currentSlideData.title}`}
-                  className="w-full h-full object-cover rounded-xl grayscale"
-                />
-                <div className="absolute inset-0 grain rounded-xl"></div>
-              </motion.div>
+          <section className="grid md:grid-cols-2 items-stretch h-full">
+            {/* LEFT: text */}
+            <div className="p-8 md:p-14 flex flex-col justify-end">
+              <h1 className="poster-head text-[clamp(44px,6vw,96px)] leading-[0.9]">Weekly Top 10</h1>
+              <p className="uppercase opacity-70 tracking-widest text-sm">Leaderboard</p>
+              <div className="poster-num text-[clamp(60px,8vw,140px)] leading-[0.85] mt-2">{currentSlideData.stat}</div>
+              <div className="mt-4 text-xs uppercase opacity-80">🏆 {currentSlideData.repName} • {currentSlideData.orgName}</div>
             </div>
-          </div>
+            {/* RIGHT: photo */}
+            <div className="relative overflow-hidden">
+              <img src={currentSlideData.imageUrl} className="w-full h-full object-cover grayscale brightness-90" />
+              <div className="absolute inset-0 grain mix-blend-overlay opacity-30" />
+            </div>
+          </section>
         </motion.div>
       </AnimatePresence>
       
@@ -158,7 +86,7 @@ export default function HeroCarousel() {
             key={index}
             onClick={() => setCurrentSlide(index)}
             className={`w-3 h-3 rounded-full cursor-pointer transition-colors ${
-              index === currentSlide ? 'bg-accent' : 'bg-muted-foreground/50'
+              index === currentSlide ? 'bg-[#FF5F1F]' : 'bg-white/50'
             }`}
             data-testid={`carousel-dot-${index}`}
           />
@@ -168,14 +96,14 @@ export default function HeroCarousel() {
       {/* Navigation Arrows */}
       <button 
         onClick={handlePrevSlide}
-        className="absolute left-8 top-1/2 transform -translate-y-1/2 w-12 h-12 bg-background/80 backdrop-blur-sm rounded-full flex items-center justify-center text-foreground hover:bg-background transition-colors z-20"
+        className="absolute left-8 top-1/2 transform -translate-y-1/2 w-12 h-12 bg-black/80 backdrop-blur-sm rounded-full flex items-center justify-center text-white hover:bg-black transition-colors z-20"
         data-testid="button-carousel-prev"
       >
         <ChevronLeft className="w-6 h-6" />
       </button>
       <button 
         onClick={handleNextSlide}
-        className="absolute right-8 top-1/2 transform -translate-y-1/2 w-12 h-12 bg-background/80 backdrop-blur-sm rounded-full flex items-center justify-center text-foreground hover:bg-background transition-colors z-20"
+        className="absolute right-8 top-1/2 transform -translate-y-1/2 w-12 h-12 bg-black/80 backdrop-blur-sm rounded-full flex items-center justify-center text-white hover:bg-black transition-colors z-20"
         data-testid="button-carousel-next"
       >
         <ChevronRight className="w-6 h-6" />
