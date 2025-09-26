@@ -87,12 +87,12 @@ export default function RecognitionSection() {
               <div className="absolute left-5 bottom-5">
                 {recognition.type === "rookie" ? (
                   <div>
-                    <div className="poster-num text-6xl text-[#28D1B4]">ROOKIE</div>
+                    <div className="poster-num-lg text-[#28D1B4]">ROOKIE</div>
                     <div className="uppercase text-xs opacity-80">OF THE MONTH</div>
                   </div>
                 ) : (
                   <div>
-                    <div className="poster-num text-6xl text-[#28D1B4]">{recognition.stat}</div>
+                    <div className="poster-num-lg text-[#28D1B4]">{recognition.stat}</div>
                     <div className="uppercase text-xs opacity-80">{recognition.statLabel}</div>
                   </div>
                 )}
