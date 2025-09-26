@@ -1,0 +1,94 @@
+Update the homepage to match the IG-poster mockups. Do not change routes or data. Apply these exact changes:
+
+1) Tailwind + Fonts
+
+Edit globals.css:
+
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600&family=Space+Grotesk:wght@400;700&display=swap');
+:root{ --font-display:'Bebas Neue',sans-serif; --font-sans:'Inter',sans-serif; --font-num:'Space Grotesk',sans-serif; }
+.poster-head{ font-family:var(--font-display); letter-spacing:.01em; }
+.poster-num{ font-family:var(--font-num); font-feature-settings:"tnum"; letter-spacing:-.02em; }
+.grain{ background-image:radial-gradient(rgba(255,255,255,.03) 1px,transparent 1px); background-size:3px 3px; }
+
+
+Edit tailwind.config.js:
+
+theme:{ extend:{ fontFamily:{ display:['Bebas Neue','sans-serif'], sans:['Inter','sans-serif'], numeric:['Space Grotesk','sans-serif'] } } }
+
+
+2) Colors
+
+Global page bg: bg-[#0B0B0C] text-[#F3F3F3].
+
+Use one accent per section only: opportunities=orange #FF5F1F, recognition=teal #28D1B4.
+
+Remove all red accents and gradients.
+
+3) Hero Carousel (poster layout)
+
+For each slide component:
+
+Layout = two columns on md+:
+
+Left: stack of headline + huge stat.
+
+<h1 class="poster-head text-[clamp(40px,6vw,96px)] leading-[0.9] uppercase">Weekly Top 10</h1>
+<div class="poster-head text-xl uppercase opacity-80">Leaderboard</div>
+<div class="poster-num text-[clamp(48px,8vw,128px)] leading-[0.85]">$2.1M</div>
+
+
+Right: grayscale rep/org photo with .grain overlay.
+
+Add small badge row under the stat (e.g., “🏆 Golden Door • Tesla Energy”).
+
+No centered “SaaS banner” layouts.
+
+4) Opportunity cards
+
+Keep current data. Update styles:
+
+Earnings: <div class="poster-num text-[clamp(36px,4.5vw,72px)]"> $2,500 </div>
+
+Buttons: bg-[#F3F3F3] text-black hover:opacity-90 (no red).
+
+Keep benefits as pills; keep availability bar; ensure a 1–2 line hook is visible.
+
+5) Recognition cards
+
+Default: blurred B/W image with big stat:
+
+<div class="relative overflow-hidden rounded-xl bg-black">
+  <img class="w-full h-56 object-cover grayscale blur-sm transition-all duration-300 group-hover:blur-0" ... />
+  <div class="absolute inset-0 bg-black/40"></div>
+  <div class="absolute left-4 bottom-4">
+    <div class="poster-head text-3xl md:text-5xl">1M</div>
+    <div class="uppercase tracking-widest text-xs opacity-80">Revenue</div>
+  </div>
+  <div class="absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 transition-all duration-300 bg-white/10 backdrop-blur px-4 py-3 flex items-center justify-between">
+    <span class="text-sm">Sarah Chen • Ripple Fiber</span>
+    <a class="text-[#28D1B4] underline">View Profile</a>
+  </div>
+</div>
+
+
+6) Org highlights
+
+Make each tile full-width on mobile, 1/3 on desktop, poster style with big stat and location; use same hover bar pattern as recognition.
+
+7) Micro-animations
+
+Count-up numbers on hero stats and earnings (simple JS or IntersectionObserver).
+
+Hover lift: hover:-translate-y-1 hover:shadow-xl transition.
+
+8) Acceptance
+
+Headers use Bebas Neue; numerals use Space Grotesk (tabular).
+
+Hero uses left big text / right photo poster layout.
+
+No red accents, no gradients, no purple/blue.
+
+Opportunity cards show logo, role, location, dates, big earnings, benefits, availability, hook, CTA.
+
+Recognition and highlights unblur on hover and reveal a bottom CTA bar.
