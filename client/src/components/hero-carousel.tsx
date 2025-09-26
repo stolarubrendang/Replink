@@ -65,13 +65,13 @@ export default function HeroCarousel() {
           <section className="grid md:grid-cols-2 items-stretch h-full">
             {/* LEFT: text */}
             <div className="p-8 md:p-14 flex flex-col justify-end">
-              <h1 className="poster-head text-[clamp(44px,6vw,96px)] leading-[0.9]">Weekly Top 10</h1>
-              <p className="uppercase opacity-70 tracking-widest text-sm">Leaderboard</p>
-              <div className="poster-num text-[clamp(60px,8vw,140px)] leading-[0.85] mt-2">{currentSlideData.stat}</div>
+              <h1 className="poster-head-xl">{currentSlideData.title}</h1>
+              <p className="uppercase opacity-70 tracking-widest text-sm">{currentSlideData.subtitle}</p>
+              <div className="poster-num-xl mt-2">{currentSlideData.stat}</div>
               <div className="mt-4 text-xs uppercase opacity-80">🏆 {currentSlideData.repName} • {currentSlideData.orgName}</div>
             </div>
             {/* RIGHT: photo */}
-            <div className="relative overflow-hidden">
+            <div className="relative overflow-hidden rounded-l-2xl md:rounded-none">
               <img src={currentSlideData.imageUrl} className="w-full h-full object-cover grayscale brightness-90" />
               <div className="absolute inset-0 grain mix-blend-overlay opacity-30" />
             </div>
