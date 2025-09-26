@@ -6,6 +6,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import Home from "@/pages/home";
 import OpportunitiesPage from "@/pages/Opportunities";
 import MessagesPage from "@/pages/Messages";
+import Account from "@/pages/Account";
+import Recognition from "@/pages/Recognition";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -14,6 +16,8 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/opportunities" component={OpportunitiesPage} />
       <Route path="/messages" component={MessagesPage} />
+      <Route path="/account" component={Account} />
+      <Route path="/recognition" component={Recognition} />
       <Route component={NotFound} />
     </Switch>
   );
