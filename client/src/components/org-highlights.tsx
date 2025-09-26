@@ -45,9 +45,12 @@ export default function OrgHighlights() {
               initial={{ y: 40, opacity: 0 }}
               whileInView={{ y: 0, opacity: 1 }}
               transition={{ duration: 0.6, delay: index * 0.1 }}
-              className="relative overflow-hidden rounded-xl bg-black group cursor-pointer hover:-translate-y-1 hover:shadow-xl transition-all duration-300"
-              data-testid={`org-highlight-card-${highlight.id}`}
+              className="w-full"
             >
+              <div
+                className="relative overflow-hidden rounded-xl bg-black group cursor-pointer hover:-translate-y-1 hover:shadow-xl transition-all duration-300"
+                data-testid={`org-highlight-card-${highlight.id}`}
+              >
               <img
                 src={highlight.imageUrl}
                 alt={`${highlight.orgName} Team Success`}
@@ -78,6 +81,7 @@ export default function OrgHighlights() {
                 >
                   Join Team
                 </a>
+              </div>
               </div>
             </motion.div>
           ))}
