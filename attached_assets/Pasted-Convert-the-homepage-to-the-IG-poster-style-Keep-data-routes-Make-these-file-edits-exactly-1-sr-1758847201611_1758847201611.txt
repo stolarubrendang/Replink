@@ -1,0 +1,103 @@
+Convert the homepage to the IG-poster style. Keep data/routes. Make these file edits exactly.
+
+1) src/styles/globals.css
+
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600&family=Space+Grotesk:wght@400;700&display=swap');
+
+:root{
+  --font-display:'Bebas Neue',sans-serif;
+  --font-sans:'Inter',sans-serif;
+  --font-num:'Space Grotesk',sans-serif;
+  --ink:#F3F3F3; --base:#0B0B0C; --accent:#FF5F1F; --teal:#28D1B4;
+}
+
+html,body,#root{ background:#0B0B0C; color:#F3F3F3; }
+
+.poster-head{ font-family:var(--font-display); letter-spacing:.01em; text-transform:uppercase; }
+.poster-num{ font-family:var(--font-num); font-feature-settings:"tnum"; letter-spacing:-.02em; }
+.grain{ background-image:radial-gradient(rgba(255,255,255,.03) 1px,transparent 1px); background-size:3px 3px; }
+
+
+2) tailwind.config.js (extend)
+
+theme:{ extend:{
+  fontFamily:{ display:['Bebas Neue','sans-serif'], sans:['Inter','sans-serif'], numeric:['Space Grotesk','sans-serif'] }
+}}
+
+
+3) Hero → replace centered banner with split poster layout
+(inside your Hero slide component)
+
+<section className="grid md:grid-cols-2 items-stretch">
+  {/* LEFT: text */}
+  <div className="p-8 md:p-14 flex flex-col justify-end">
+    <h1 className="poster-head text-[clamp(44px,6vw,96px)] leading-[0.9]">Weekly Top 10</h1>
+    <p className="uppercase opacity-70 tracking-widest text-sm">Leaderboard</p>
+    <div className="poster-num text-[clamp(60px,8vw,140px)] leading-[0.85] mt-2">$2.1M</div>
+    <div className="mt-4 text-xs uppercase opacity-80">🏆 Golden Door • Tesla Energy</div>
+  </div>
+  {/* RIGHT: photo */}
+  <div className="relative overflow-hidden">
+    <img src="/hero.jpg" className="w-full h-full object-cover grayscale brightness-90" />
+    <div className="absolute inset-0 grain mix-blend-overlay opacity-30" />
+  </div>
+</section>
+
+
+4) Opportunity card tweaks
+
+Earnings: className="poster-num text-[clamp(32px,4.5vw,72px)]"
+
+Button: className="bg-[#F3F3F3] text-black px-4 py-3 rounded-md hover:opacity-90"
+
+5) Recognition card with hover reveal bar
+
+<div className="group relative rounded-xl overflow-hidden bg-black">
+  <img src="/rec.jpg" className="h-64 w-full object-cover grayscale blur-[2px] brightness-90 transition-all duration-300 group-hover:blur-0" />
+  <div className="absolute left-5 bottom-5">
+    <div className="poster-num text-6xl">1M</div>
+    <div className="uppercase text-xs opacity-80">Revenue</div>
+  </div>
+  <div className="absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 transition-all duration-300 bg-white/10 backdrop-blur px-4 py-3 flex justify-between">
+    <span className="text-sm">Sarah Chen • Ripple Fiber</span>
+    <a className="text-[color:var(--teal)] underline">View Profile</a>
+  </div>
+</div>
+
+
+6) Org highlight tile (poster height)
+
+<div className="relative h-[360px] rounded-2xl overflow-hidden">
+  <img src="/org.jpg" className="w-full h-full object-cover grayscale brightness-90" />
+  <div className="absolute left-6 bottom-6">
+    <div className="poster-num text-[clamp(44px,5vw,96px)]">320</div>
+    <div className="uppercase text-xs opacity-80">Installs • Vivint Austin</div>
+  </div>
+</div>
+
+
+7) Palette discipline
+
+Page base: bg-[#0B0B0C] text-[#F3F3F3]
+
+Accents by section only: hero/leaderboard #FF5F1F, recognition #28D1B4.
+
+Remove red/blue accents and all gradients.
+
+8) Micro-animations
+
+Add count-up on hero + earnings using IntersectionObserver (once).
+
+Card hover: hover:-translate-y-1 hover:shadow-xl transition.
+
+Acceptance
+
+Hero = left big text / right grayscale image.
+
+Bebas Neue on headers, Space Grotesk tabular on numerals.
+
+Recognition cards unblur and reveal bottom CTA on hover.
+
+Org highlights are tall poster tiles.
+
+No red UI, no gradients, no blue/purple.
