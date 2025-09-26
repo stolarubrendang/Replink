@@ -1,0 +1,112 @@
+Opportunities — Build Prompt
+
+Goal: Poster-style marketplace of blitz roles.
+
+Do:
+
+Use existing global system: matte black #0B0B0C, off-white #F3F3F3, Bebas Neue (headers), Space Grotesk (tabular numerals), Inter (body).
+
+Accent: orange #FF5F1F for this page only.
+
+Create files:
+
+src/pages/Opportunities.tsx
+
+src/components/OpportunityFilterBar.tsx
+
+src/components/OpportunityPosterCard.tsx
+
+src/data/opportunities.ts (seed 8–12 items)
+
+Layout:
+
+Top: OpportunityFilterBar with Location, Role, Pay Range, Duration, Benefits.
+
+Below: 3-col grid desktop, 1-col mobile of OpportunityPosterCard.
+
+Card spec (match mockup):
+
+Org logo + name, role (Bebas, uppercase).
+
+Avg earnings big:
+class="poster-num text-[clamp(32px,4.8vw,72px)] leading-[0.9]"
+
+Location 📍, dates, duration.
+
+Benefits → pill chips (Flights, Hotel, Bonus).
+
+Availability bar filled/capacity with “Filling Fast” label if <25% remaining.
+
+1–2 line hook.
+
+CTA “Apply Now” → bg-[#F3F3F3] text-black hover:opacity-90.
+
+Hover:
+
+Card lift hover:-translate-y-1 hover:shadow-xl transition
+
+Background image sharpens; pills slide in.
+
+Acceptance:
+
+Grid populates from opportunities.ts.
+
+No gradients. No blue/purple.
+
+Numerals are tabular (font-feature-settings:"tnum").
+
+Messages — Build Prompt
+
+Goal: DM interface (sidebar + thread) in poster theme.
+
+Do:
+
+Create:
+
+src/pages/Messages.tsx
+
+src/components/ConversationList.tsx
+
+src/components/ThreadView.tsx
+
+src/data/messages.ts (seed)
+
+Layout:
+
+2-pane grid: 320px sidebar (convos) + flexible thread.
+
+Mobile: sidebar collapses to drawer.
+
+Sidebar rows:
+
+Avatar, name, last message snippet, timestamp, unread badge.
+
+Active row bg-white/05.
+
+Thread:
+
+Header with avatar + name + org.
+
+Messages list with two bubble styles:
+
+User: bg-[#FF5F1F] text-black
+
+Other: bg-white/08 text-[#F3F3F3]
+
+Timestamps subtle.
+
+Composer fixed bottom: text input + send, attach.
+
+Micro:
+
+Auto-scroll to bottom on new message.
+
+Press Enter to send, Shift+Enter newline.
+
+Acceptance:
+
+Dark slate everywhere.
+
+Bubbles rounded-xl, 12/16/24 spacing rhythm.
+
+No default blue links/badges.
