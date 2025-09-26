@@ -40,3 +40,7 @@ html,body,#root{ background:#0B0B0C; color:#F3F3F3; }
   transform: translateY(-4px);
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
 }
+
+.poster-num-xl{ font-family:"Space Grotesk",sans-serif; font-feature-settings:"tnum"; letter-spacing:-.02em; font-size:clamp(60px,8vw,140px); line-height:.85; }
+.poster-num-lg{ font-family:"Space Grotesk",sans-serif; font-feature-settings:"tnum"; letter-spacing:-.02em; font-size:clamp(32px,4.8vw,72px); line-height:.9; }
+.poster-head-xl{ font-family:"Bebas Neue",sans-serif; text-transform:uppercase; letter-spacing:.01em; font-size:clamp(44px,6vw,96px); line-height:.9; }
