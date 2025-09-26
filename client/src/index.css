@@ -14,7 +14,7 @@ html,body,#root{ background:#0B0B0C; color:#F3F3F3; }
 
 .poster-head{ font-family:var(--font-display); letter-spacing:.01em; text-transform:uppercase; }
 .poster-num{ font-family:var(--font-num); font-feature-settings:"tnum"; letter-spacing:-.02em; }
-.grain{ background-image:radial-gradient(rgba(255,255,255,.03) 1px,transparent 1px); background-size:3px 3px; }
+.grain{ background-color:rgba(255,255,255,.02); }
 
 /* Micro-animations */
 .count-up {
@@ -37,8 +37,8 @@ html,body,#root{ background:#0B0B0C; color:#F3F3F3; }
 }
 
 .poster-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+  transform: translateY(-4px) !important;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5) !important;
 }
 
 .poster-num-xl{ font-family:"Space Grotesk",sans-serif; font-feature-settings:"tnum"; letter-spacing:-.02em; font-size:clamp(60px,8vw,140px); line-height:.85; }

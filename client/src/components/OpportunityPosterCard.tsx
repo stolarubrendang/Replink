@@ -25,8 +25,8 @@ export default function OpportunityPosterCard({ opportunity }: OpportunityPoster
       className="relative bg-[#1a1a1a] border border-[#333] rounded-xl overflow-hidden group cursor-pointer hover:-translate-y-1 hover:shadow-xl transition-all duration-300"
       data-testid={`opportunity-poster-card-${opportunity.id}`}
     >
-      {/* Background Image (subtle, for hover effect) */}
-      <div className="absolute inset-0 bg-gradient-to-br from-[#FF5F1F]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+      {/* Background overlay for hover effect - no gradients */}
+      <div className="absolute inset-0 bg-[#FF5F1F]/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
       
       <div className="relative p-6 space-y-4">
         {/* Org Logo + Name */}
