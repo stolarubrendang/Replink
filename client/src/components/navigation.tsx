@@ -46,7 +46,26 @@ export default function Navigation() {
               <span>MESSAGES</span>
               {isActive("/messages") && <div className="absolute -bottom-1 left-0 w-full h-0.5 bg-[#28D1B4]"></div>}
             </Link>
-            <a href="#" className="text-[#9ca3af] hover:text-[#FF5F1F] transition-colors" data-testid="nav-account">@doorpro</a>
+            <Link 
+              href="/account" 
+              className={`transition-colors relative group ${
+                isActive("/account") ? "text-[#F3F3F3]" : "text-[#9ca3af] hover:text-[#28D1B4]"
+              }`} 
+              data-testid="nav-account"
+            >
+              <span>ACCOUNT</span>
+              {isActive("/account") && <div className="absolute -bottom-1 left-0 w-full h-0.5 bg-[#28D1B4]"></div>}
+            </Link>
+            <Link 
+              href="/recognition" 
+              className={`transition-colors relative group ${
+                isActive("/recognition") ? "text-[#F3F3F3]" : "text-[#9ca3af] hover:text-[#28D1B4]"
+              }`} 
+              data-testid="nav-recognition"
+            >
+              <span>RECOGNITION</span>
+              {isActive("/recognition") && <div className="absolute -bottom-1 left-0 w-full h-0.5 bg-[#28D1B4]"></div>}
+            </Link>
           </div>
           <button className="md:hidden text-[#F3F3F3]" data-testid="button-mobile-menu">
             <Menu className="w-6 h-6" />
