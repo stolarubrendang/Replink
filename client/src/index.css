@@ -1,9 +1,12 @@
-@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600&family=Space+Grotesk:wght@400;700&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
+  --font-display: 'Bebas Neue', sans-serif;
+  --font-sans: 'Inter', sans-serif; 
+  --font-num: 'Space Grotesk', sans-serif;
   --background: hsl(240, 6%, 4%);
   --foreground: hsl(240, 5%, 95%);
   --card: hsl(240, 6%, 8%);
@@ -36,9 +39,6 @@
   --sidebar-accent-foreground: hsl(25, 95%, 55%);
   --sidebar-border: hsl(240, 5%, 20%);
   --sidebar-ring: hsl(25, 95%, 55%);
-  --font-sans: 'Inter', sans-serif;
-  --font-serif: Georgia, serif;
-  --font-mono: 'Space Grotesk', monospace;
   --font-bebas: 'Bebas Neue', sans-serif;
   --font-space: 'Space Grotesk', monospace;
   --radius: 0.5rem;
@@ -100,6 +100,22 @@
 }
 
 @layer utilities {
+  .poster-head {
+    font-family: var(--font-display);
+    letter-spacing: 0.01em;
+  }
+
+  .poster-num {
+    font-family: var(--font-num);
+    font-feature-settings: "tnum";
+    letter-spacing: -0.02em;
+  }
+
+  .grain {
+    background-image: radial-gradient(rgba(255,255,255,.03) 1px, transparent 1px);
+    background-size: 3px 3px;
+  }
+
   .grain-texture::before {
     content: '';
     position: absolute;

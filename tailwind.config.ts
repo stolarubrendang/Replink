@@ -63,9 +63,9 @@ export default {
         },
       },
       fontFamily: {
-        sans: ["var(--font-sans)"],
-        serif: ["var(--font-serif)"],
-        mono: ["var(--font-mono)"],
+        display: ['Bebas Neue', 'sans-serif'],
+        sans: ['Inter', 'sans-serif'],
+        numeric: ['Space Grotesk', 'sans-serif'],
         bebas: ["var(--font-bebas)"],
         space: ["var(--font-space)"],
         inter: ["var(--font-sans)"],

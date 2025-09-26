@@ -6,7 +6,7 @@ import OrgHighlights from "@/components/org-highlights";
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-background text-foreground font-inter">
+    <div className="min-h-screen bg-[#0B0B0C] text-[#F3F3F3] font-inter">
       <Navigation />
       <HeroCarousel />
       <OpportunitiesSection />
