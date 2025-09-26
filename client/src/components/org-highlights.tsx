@@ -45,11 +45,11 @@ export default function OrgHighlights() {
                   className="w-full h-full object-cover grayscale brightness-90" 
                 />
                 <div className="absolute left-6 bottom-6">
-                  <div className="poster-num text-[clamp(44px,5vw,96px)]" data-testid={`stat-${highlight.id}`}>
+                  <div className="poster-num-lg" data-testid={`stat-${highlight.id}`}>
                     {highlight.stat}
                   </div>
                   <div className="uppercase text-xs opacity-80" data-testid={`stat-label-${highlight.id}`}>
-                    {highlight.statLabel} • {highlight.orgName}
+                    {highlight.orgName} • {highlight.statLabel}
                   </div>
                 </div>
               </div>
