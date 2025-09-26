@@ -71,7 +71,7 @@ export default function HeroCarousel() {
   const currentSlideData = slides[currentSlide];
 
   return (
-    <section className="relative h-screen grain-texture overflow-hidden" data-testid="hero-carousel">
+    <section className="relative h-screen grain overflow-hidden bg-[#0B0B0C]" data-testid="hero-carousel">
       <AnimatePresence mode="wait">
         <motion.div
           key={currentSlide}
@@ -79,75 +79,73 @@ export default function HeroCarousel() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.5 }}
-          className="relative h-full flex items-center justify-center"
+          className="relative h-full"
         >
-          <div className="poster-card group cursor-pointer w-full h-full">
-            <img
-              src={currentSlideData.imageUrl}
-              alt={`${currentSlideData.repName} - ${currentSlideData.title}`}
-              className="absolute inset-0 w-full h-full object-cover blur-image"
-            />
-            
-            <div className="relative z-10 text-center stat-overlay">
-              <div className="inline-block bg-accent/20 backdrop-blur-sm rounded-full p-3 mb-6">
-                <div className={getAccentColor(currentSlideData.accentColor)}>
-                  {getIconForSlide(currentSlideData)}
-                </div>
-              </div>
-              <motion.h2 
-                initial={{ y: 20, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ delay: 0.2 }}
-                className={`text-6xl md:text-8xl font-bebas mb-2 tracking-wider ${getAccentColor(currentSlideData.accentColor)}`}
-              >
-                {currentSlideData.title}
-              </motion.h2>
-              {currentSlideData.subtitle && (
-                <motion.h3 
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full">
+            <div className="grid md:grid-cols-2 h-full items-center gap-12">
+              {/* Left Column - Text Content */}
+              <div className="space-y-6">
+                <motion.h1 
                   initial={{ y: 20, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
-                  transition={{ delay: 0.3 }}
-                  className="text-4xl md:text-6xl font-bebas text-foreground mb-4"
+                  transition={{ delay: 0.2 }}
+                  className="poster-head text-[clamp(40px,6vw,96px)] leading-[0.9] uppercase text-[#F3F3F3]"
                 >
-                  {currentSlideData.subtitle}
-                </motion.h3>
-              )}
-              <motion.div 
-                initial={{ y: 20, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ delay: 0.4 }}
-                className="text-8xl md:text-9xl font-space font-bold text-foreground count-animation"
-              >
-                {currentSlideData.stat}
-              </motion.div>
-              <motion.p 
-                initial={{ y: 20, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ delay: 0.5 }}
-                className="text-xl md:text-2xl font-inter text-muted-foreground mt-4"
-              >
-                {currentSlideData.repName} • {currentSlideData.orgName}
-              </motion.p>
-            </div>
-            
-            <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-background via-background/80 to-transparent p-8 bottom-reveal">
-              <div className="flex items-center justify-between max-w-7xl mx-auto">
-                <div className="flex items-center space-x-4">
-                  <div className="w-12 h-12 bg-accent rounded-lg flex items-center justify-center font-bebas text-xl text-background">
-                    {currentSlideData.orgLogo}
-                  </div>
-                  <div>
-                    <p className="font-bebas text-xl text-foreground">{currentSlideData.orgName}</p>
-                    <p className="text-muted-foreground">{currentSlideData.statLabel}</p>
-                  </div>
-                </div>
-                <button 
-                  className="bg-accent hover:bg-accent/90 text-background px-8 py-3 font-bebas text-lg tracking-wide rounded-lg transition-colors"
-                  data-testid="button-view-profile"
+                  {currentSlideData.title}
+                </motion.h1>
+                {currentSlideData.subtitle && (
+                  <motion.div 
+                    initial={{ y: 20, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{ delay: 0.3 }}
+                    className="poster-head text-xl uppercase opacity-80 text-[#F3F3F3]"
+                  >
+                    {currentSlideData.subtitle}
+                  </motion.div>
+                )}
+                <motion.div 
+                  initial={{ y: 20, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ delay: 0.4 }}
+                  className="poster-num text-[clamp(48px,8vw,128px)] leading-[0.85] text-[#F3F3F3] count-animation"
                 >
-                  VIEW PROFILE
-                </button>
+                  {currentSlideData.stat}
+                </motion.div>
+                <motion.div 
+                  initial={{ y: 20, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ delay: 0.5 }}
+                  className="poster-head text-lg uppercase opacity-60 text-[#F3F3F3] tracking-wider"
+                >
+                  {currentSlideData.statLabel}
+                </motion.div>
+                <motion.div 
+                  initial={{ y: 20, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ delay: 0.6 }}
+                  className="flex items-center space-x-3 text-[#F3F3F3] opacity-80"
+                >
+                  <span className="text-2xl">{getIconForSlide(currentSlideData) ? "🏆" : "⚡"}</span>
+                  <span className="font-inter text-sm">
+                    {currentSlideData.repName} • {currentSlideData.orgName}
+                  </span>
+                </motion.div>
               </div>
+
+              {/* Right Column - Image */}
+              <motion.div 
+                initial={{ x: 40, opacity: 0 }}
+                animate={{ x: 0, opacity: 1 }}
+                transition={{ delay: 0.3 }}
+                className="relative h-[80vh] md:h-full"
+              >
+                <img
+                  src={currentSlideData.imageUrl}
+                  alt={`${currentSlideData.repName} - ${currentSlideData.title}`}
+                  className="w-full h-full object-cover rounded-xl grayscale"
+                />
+                <div className="absolute inset-0 grain rounded-xl"></div>
+              </motion.div>
             </div>
           </div>
         </motion.div>

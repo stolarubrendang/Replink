@@ -48,13 +48,13 @@ export default function RecognitionSection() {
   }
 
   return (
-    <section className="py-20 grain-texture relative" data-testid="recognition-section">
+    <section className="py-20 grain relative bg-[#0B0B0C]" data-testid="recognition-section">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <motion.h2 
           initial={{ y: 20, opacity: 0 }}
           whileInView={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.6 }}
-          className="text-6xl md:text-7xl font-bebas text-center text-foreground mb-4 tracking-wider"
+          className="poster-head text-6xl md:text-7xl text-center text-[#F3F3F3] mb-4 tracking-wider uppercase"
         >
           COMMUNITY RECOGNITION
         </motion.h2>
@@ -62,7 +62,7 @@ export default function RecognitionSection() {
           initial={{ y: 20, opacity: 0 }}
           whileInView={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.6, delay: 0.1 }}
-          className="text-center text-2xl font-bebas text-teal-500 mb-16 tracking-wider"
+          className="text-center poster-head text-2xl text-[#28D1B4] mb-16 tracking-wider uppercase"
         >
           LEGENDS · ROOKIES · RECORD BREAKERS
         </motion.p>
@@ -74,44 +74,41 @@ export default function RecognitionSection() {
               initial={{ y: 40, opacity: 0 }}
               whileInView={{ y: 0, opacity: 1 }}
               transition={{ duration: 0.6, delay: index * 0.1 }}
-              className="poster-card relative overflow-hidden rounded-2xl border-2 border-teal-500/30 h-80 group cursor-pointer"
+              className="relative overflow-hidden rounded-xl bg-black group cursor-pointer hover:-translate-y-1 hover:shadow-xl transition-all duration-300"
               data-testid={`recognition-card-${recognition.id}`}
             >
               <img
                 src={recognition.imageUrl}
                 alt={`${recognition.repName} - ${recognition.statLabel}`}
-                className="absolute inset-0 w-full h-full object-cover blur-image"
+                className="w-full h-56 object-cover grayscale blur-sm transition-all duration-300 group-hover:blur-0"
               />
+              <div className="absolute inset-0 bg-black/40"></div>
               
-              <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/50 to-background/20"></div>
-              
-              <div className="absolute inset-0 flex items-center justify-center stat-overlay">
-                {formatStat(recognition)}
-                <div className="w-12 h-1 bg-teal-500 mx-auto mt-4"></div>
+              <div className="absolute left-4 bottom-4">
+                {recognition.type === "rookie" ? (
+                  <div>
+                    <div className="poster-head text-3xl md:text-5xl text-[#28D1B4]">ROOKIE</div>
+                    <div className="uppercase tracking-widest text-xs opacity-80 text-[#F3F3F3]">OF THE MONTH</div>
+                  </div>
+                ) : (
+                  <div>
+                    <div className="poster-head text-3xl md:text-5xl text-[#28D1B4]">{recognition.stat}</div>
+                    <div className="uppercase tracking-widest text-xs opacity-80 text-[#F3F3F3]">{recognition.statLabel}</div>
+                  </div>
+                )}
               </div>
               
-              <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-background to-transparent p-6 bottom-reveal">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <div className={`w-10 h-10 ${getOrgBgColor(recognition.orgName)} rounded-full flex items-center justify-center font-bebas text-sm text-background`}>
-                      {recognition.orgLogo}
-                    </div>
-                    <div>
-                      <h4 className="font-bebas text-lg text-foreground" data-testid={`rep-name-${recognition.id}`}>
-                        {recognition.repName}
-                      </h4>
-                      <p className="text-muted-foreground text-sm" data-testid={`org-name-${recognition.id}`}>
-                        {recognition.orgName}
-                      </p>
-                    </div>
-                  </div>
-                  <button 
-                    className="bg-teal-500 hover:bg-teal-600 text-background px-4 py-2 font-bebas text-sm rounded-lg transition-colors"
-                    data-testid={`button-view-${recognition.id}`}
-                  >
-                    VIEW
-                  </button>
-                </div>
+              <div className="absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 transition-all duration-300 bg-white/10 backdrop-blur px-4 py-3 flex items-center justify-between">
+                <span className="text-sm text-[#F3F3F3]" data-testid={`rep-name-${recognition.id}`}>
+                  {recognition.repName} • {recognition.orgName}
+                </span>
+                <a 
+                  className="text-[#28D1B4] underline text-sm" 
+                  href="#"
+                  data-testid={`button-view-${recognition.id}`}
+                >
+                  View Profile
+                </a>
               </div>
             </motion.div>
           ))}
