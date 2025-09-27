@@ -44,3 +44,6 @@ html,body,#root{ background:#0B0B0C; color:#F3F3F3; }
 .poster-num-xl{ font-family:"Space Grotesk",sans-serif; font-feature-settings:"tnum"; letter-spacing:-.02em; font-size:clamp(60px,8vw,140px); line-height:.85; }
 .poster-num-lg{ font-family:"Space Grotesk",sans-serif; font-feature-settings:"tnum"; letter-spacing:-.02em; font-size:clamp(32px,4.8vw,72px); line-height:.9; }
 .poster-head-xl{ font-family:"Bebas Neue",sans-serif; text-transform:uppercase; letter-spacing:.01em; font-size:clamp(44px,6vw,96px); line-height:.9; }
+.card{ background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.06); border-radius:14px; }
+.truncate-2{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.nowrap{ white-space:nowrap; }

@@ -1,0 +1,229 @@
+RepLink — Poster Patch v2 (Hero/Recognition/Account/Opportunities + Org Customization)
+
+Do not remove routes/data. Add components and props only.
+
+0) Global helpers (append to globals.css)
+.poster-num-xl{font-family:"Space Grotesk",sans-serif;font-feature-settings:"tnum";letter-spacing:-.02em;font-size:clamp(60px,8vw,140px);line-height:.85}
+.poster-num-lg{font-family:"Space Grotesk",sans-serif;font-feature-settings:"tnum";letter-spacing:-.02em;font-size:clamp(32px,4.8vw,72px);line-height:.9}
+.poster-head-xl{font-family:"Bebas Neue",sans-serif;text-transform:uppercase;letter-spacing:.01em;font-size:clamp(44px,6vw,96px);line-height:.9}
+.card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.06);border-radius:14px}
+.truncate-2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nowrap{white-space:nowrap}
+
+1) Recognition — Leaderboard split (Veterans vs Rookies)
+
+Add src/components/recognition/LeaderboardSplit.tsx
+
+export default function LeaderboardSplit({
+  veterans, rookies
+}:{veterans:{rank:number;name:string;org:string;revenue:number}[];
+  rookies:{rank:number;name:string;org:string;revenue:number}[]}) {
+  const Row = (r:any)=>(
+    <div className="flex items-center justify-between px-4 py-3 rounded-lg bg-white/5">
+      <span className="text-xs uppercase opacity-70 mr-3">#{r.rank}</span>
+      <div className="flex-1">
+        <div className="text-sm">{r.name} <span className="opacity-60">• {r.org}</span></div>
+      </div>
+      <div className="poster-num-lg">${(r.revenue/1000).toFixed(0)}K</div>
+    </div>);
+  return (
+    <div className="grid lg:grid-cols-2 gap-6">
+      <div className="card p-4">
+        <div className="poster-head-xl mb-3">Veterans</div>
+        <div className="overflow-x-auto whitespace-nowrap">
+          <div className="inline-grid grid-flow-col auto-cols-[minmax(260px,1fr)] gap-4">
+            {veterans.map((r)=> <Row key={'v'+r.rank} {...r}/>)}
+          </div>
+        </div>
+      </div>
+      <div className="card p-4">
+        <div className="poster-head-xl mb-3">Rookies</div>
+        <div className="overflow-x-auto whitespace-nowrap">
+          <div className="inline-grid grid-flow-col auto-cols-[minmax(260px,1fr)] gap-4">
+            {rookies.map((r)=> <Row key={'r'+r.rank} {...r}/>)}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+Use this instead of the table/old strip. Acceptance: two horizontal strips, tabular numerals, clean scroll on mobile.
+
+2) Account — fix overflow + custom performance metrics + evidence + live APIs
+2a. Overflow fixes
+
+Add className="truncate-2" to long copy blocks in About/Experience/Goals.
+
+For stat tiles: wrap value/label with min-w-0 + overflow-hidden + .nowrap on the numeral span.
+
+2b. Extensible performance metrics
+
+Add src/components/profile/ProfileMetrics.tsx
+
+type Metric = { key:string; label:string; type:'currency'|'count'|'ratio'; value:number; unit?:string };
+export default function ProfileMetrics({metrics}:{metrics:Metric[]}) {
+  return (
+    <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {metrics.map(m=>(
+        <div key={m.key} className="card p-5">
+          <div className="poster-num-lg nowrap">
+            {m.type==='currency' ? `$${m.value.toLocaleString()}` :
+             m.type==='ratio' ? `${m.value.toFixed(1)}%` : m.value.toLocaleString()}
+            {m.unit ? ` ${m.unit}` : ''}
+          </div>
+          <div className="uppercase text-xs opacity-80 mt-1">{m.label}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+
+Seed example in profile.ts:
+
+metrics: [
+  { key:'revenue', label:'Revenue', type:'currency', value:1000000 },
+  { key:'installs', label:'Installs', type:'count', value:472 },
+  { key:'policies', label:'Policies Sold', type:'count', value:186 },
+  { key:'acv', label:'Avg Contract Value', type:'currency', value:1850 }
+]
+
+
+Render ProfileMetrics under the header before About.
+
+2c. Evidence requirement workflow
+
+Add src/components/profile/ClaimForm.tsx
+
+export default function ClaimForm(){
+  /* fields: metricKey, period (start/end), claimedValue, evidenceFiles[] */
+  /* UI: upload receipts/screenshots/CSV; textarea notes */
+  /* Status: Pending Review / Verified / Rejected */
+  return (
+    <div className="card p-5">
+      <div className="poster-head-xl mb-3">Submit Performance Claim</div>
+      {/* form fields + file input (multiple) */}
+      {/* on submit -> push to claims store with status "pending" */}
+      <button className="mt-3 px-4 py-2 bg-[#28D1B4] text-black rounded">Submit for Review</button>
+    </div>
+  );
+}
+
+
+Add src/components/profile/ClaimsList.tsx to show history with status chips:
+
+Pending (amber), Verified (teal), Rejected (red).
+Admin hook (stub): create src/api/claims.ts with placeholder verifyClaim(id, status).
+
+2d. Live performance integrations (stubs with clean interfaces)
+
+Create service adapters with the same shape and mock implementations:
+
+src/integrations/salesRabbit.ts
+src/integrations/spotio.ts
+src/integrations/pestRoutes.ts
+
+
+Each exports:
+
+export type ExternalMetric = { key:string; label:string; value:number; type:'currency'|'count'|'ratio'; unit?:string };
+export async function fetchMetrics(userId:string):Promise<ExternalMetric[]>{
+  // TODO: replace with real API. Return mocked data for now.
+  return [{key:'installs',label:'Installs (SalesRabbit)',type:'count',value:28}];
+}
+
+
+Aggregator: src/integrations/index.ts
+
+export async function fetchAllExternal(userId:string){
+  const [sr, sp, pr] = await Promise.all([
+    import('./salesRabbit').then(m=>m.fetchMetrics(userId)),
+    import('./spotio').then(m=>m.fetchMetrics(userId)),
+    import('./pestRoutes').then(m=>m.fetchMetrics(userId)),
+  ]);
+  return [...sr,...sp,...pr];
+}
+
+
+Account page: on mount, call fetchAllExternal(profile.id) and merge into ProfileMetrics (dedupe by key, prefer verified values).
+
+Acceptance: user can add metrics, submit evidence; admin can verify; external adapters wired (mocked), ready for real keys.
+
+3) Opportunities — stronger filters + org customization
+3a. Filters
+
+Update OpportunityFilterBar:
+
+Location: convert to combobox search with city/state filtering (typeahead).
+
+Benefits: add options Brand-New Leads, Top-Notch Training.
+
+Add Org and Comp Plan (Commission Only, Base+Comm).
+
+Data change in opportunities.ts:
+
+benefits: ['Flights','Hotel','Brand-New Leads','Top-Notch Training'],
+org: 'Sunrun',
+compPlan: 'Commission Only',
+location: { city:'Phoenix', state:'AZ' }
+
+3b. Org-side customization
+
+Create src/components/org/OpportunityEditor.tsx (for orgs):
+
+Fields: title, role, dates, duration, location (city/state), earnings, benefits (multi + free-form add), brand colors (primary/accent), logo upload, background image, availability cap, hook text.
+
+Preview panel renders the same poster card with applied brand colors for:
+
+top-left badge background,
+
+CTA button,
+
+pill chip border.
+
+Extend OpportunityPosterCard props:
+
+brand?: { primary:string; accent:string; logo?:string; bgImage?:string };
+
+
+Apply brand colors if provided; fallback to site defaults.
+
+Acceptance:
+
+Location filter supports exact city/state search.
+
+Benefits include “Brand-New Leads” and “Top-Notch Training” and allow custom entries.
+
+Orgs can set custom colors, logos, benefits and see live preview.
+
+Cards display those customizations in the grid.
+
+4) Keep previous poster fixes
+
+Hero slides = split poster.
+
+Recognition cards hover unblur + CTA bar.
+
+Numerals use .poster-num-xl / .poster-num-lg.
+
+Highlights = tall poster tiles.
+
+5) QA checklist
+
+No text overflow in Account; long lines clamp or nowrap properly.
+
+Metrics section shows Revenue, Installs, Policies Sold, ACV by default and supports more.
+
+Claims can be submitted with files; statuses visible.
+
+External metric adapters return mocked data and can be swapped for real APIs.
+
+Leaderboard shows Veterans and Rookies in two horizontal strips.
+
+Opportunities filters search by city/state; extra benefits present.
+
+Org editor supports custom benefits/logos/colors and affects card render.
+
+No gradients; accents: orange for marketplace, teal for recognition/account CTAs.
