@@ -4,6 +4,12 @@ export const profile = {
   location: 'Austin, TX',
   avatar: '/avatars/sarah.png',
   stats: { installs: 472, revenue: 1020000, blitzes: 18 },
+  metrics: [
+    { key:'revenue', label:'Revenue', type:'currency' as const, value:1000000 },
+    { key:'installs', label:'Installs', type:'count' as const, value:472 },
+    { key:'policies', label:'Policies Sold', type:'count' as const, value:186 },
+    { key:'acv', label:'Avg Contract Value', type:'currency' as const, value:1850 }
+  ],
   about: { 
     bio: 'Door-to-door solar closer.',
     exp: 'Sunrun, Vivint',

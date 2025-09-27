@@ -3,6 +3,8 @@ import ProfileStats from "@/components/profile/ProfileStats";
 import ProfileAbout from "@/components/profile/ProfileAbout";
 import ProfileGallery from "@/components/profile/ProfileGallery";
 import ProfileProgress from "@/components/profile/ProfileProgress";
+import ProfileMetrics from "@/components/profile/ProfileMetrics";
+import { profile } from "@/data/profile";
 
 export default function Account() {
   return (
@@ -12,6 +14,10 @@ export default function Account() {
       
       {/* Main Content Area */}
       <div className="max-w-7xl mx-auto p-6">
+        {/* Performance Metrics */}
+        <div className="mb-8">
+          <ProfileMetrics metrics={profile.metrics} />
+        </div>
         {/* Two Column Layout on lg+ */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           
