@@ -62,17 +62,19 @@ function StatCard({ value, label, testId }: StatCardProps) {
   return (
     <div 
       ref={ref}
-      className="bg-[#F3F3F3]/5 border border-[#28D1B4]/20 rounded-xl p-6 text-center"
+      className="bg-[#F3F3F3]/5 border border-[#28D1B4]/20 rounded-xl p-6 text-center min-w-0 overflow-hidden"
       data-testid={`stat-card-${testId}`}
     >
       <div 
-        className="poster-num-lg xl:poster-num-xl text-[#F3F3F3] font-feature-settings-tnum"
+        className="poster-num-lg xl:poster-num-xl text-[#F3F3F3] font-feature-settings-tnum min-w-0 overflow-hidden"
         data-testid={`stat-value-${testId}`}
       >
-        {label === 'Revenue' ? `$${formatValue(displayValue)}` : formatValue(displayValue)}
+        <span className="nowrap">
+          {label === 'Revenue' ? `$${formatValue(displayValue)}` : formatValue(displayValue)}
+        </span>
       </div>
-      <p className="poster-head text-sm uppercase text-[#F3F3F3]/70 tracking-wider mt-2" data-testid={`stat-label-${testId}`}>
-        {label}
+      <p className="poster-head text-sm uppercase text-[#F3F3F3]/70 tracking-wider mt-2 min-w-0 overflow-hidden" data-testid={`stat-label-${testId}`}>
+        <span className="nowrap">{label}</span>
       </p>
     </div>
   );

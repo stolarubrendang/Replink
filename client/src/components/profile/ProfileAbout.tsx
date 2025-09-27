@@ -74,7 +74,7 @@ export default function ProfileAbout() {
               data-testid="input-bio"
             />
           ) : (
-            <p className="text-[#F3F3F3]" data-testid="text-bio">
+            <p className="text-[#F3F3F3] truncate-2" data-testid="text-bio">
               {bio}
             </p>
           )}
@@ -94,7 +94,7 @@ export default function ProfileAbout() {
               data-testid="input-experience"
             />
           ) : (
-            <p className="text-[#F3F3F3]" data-testid="text-experience">
+            <p className="text-[#F3F3F3] truncate-2" data-testid="text-experience">
               {experience}
             </p>
           )}
@@ -114,7 +114,7 @@ export default function ProfileAbout() {
               data-testid="input-goals"
             />
           ) : (
-            <p className="text-[#F3F3F3]" data-testid="text-goals">
+            <p className="text-[#F3F3F3] truncate-2" data-testid="text-goals">
               {goals}
             </p>
           )}
