@@ -3,22 +3,21 @@ import type { Opportunity } from "@shared/schema";
 
 interface OpportunityPosterCardProps {
   opportunity: Opportunity;
+  brand?: { primary: string; accent: string; logo?: string; bgImage?: string };
 }
 
-export default function OpportunityPosterCard({ opportunity }: OpportunityPosterCardProps) {
+export default function OpportunityPosterCard({ opportunity, brand }: OpportunityPosterCardProps) {
   const availabilityPercentage = (opportunity.availableSpots / opportunity.totalSpots) * 100;
   const isFillingFast = availabilityPercentage < 25;
 
-  const getOrgBgColor = (orgName: string) => {
-    switch (orgName) {
-      case "SUNRUN": return "bg-[#FF5F1F]";
-      case "VIVINT": return "bg-[#FF5F1F]";
-      case "TESLA": return "bg-[#FF5F1F]";
-      case "ADT": return "bg-[#FF5F1F]";
-      case "ENPHASE": return "bg-[#FF5F1F]";
-      default: return "bg-[#FF5F1F]";
-    }
-  };
+  // Brand colors with fallbacks to site defaults
+  const primaryColor = brand?.primary || "#FF5F1F";
+  const accentColor = brand?.accent || "#28D1B4";
+  
+  // Format location object to string
+  const locationString = typeof opportunity.location === 'string' 
+    ? opportunity.location 
+    : `${opportunity.location.city}, ${opportunity.location.state}`;
 
   return (
     <div 
@@ -31,8 +30,11 @@ export default function OpportunityPosterCard({ opportunity }: OpportunityPoster
       <div className="relative p-6 space-y-4">
         {/* Org Logo + Name */}
         <div className="flex items-center space-x-3">
-          <div className={`w-10 h-10 ${getOrgBgColor(opportunity.orgName)} rounded-lg flex items-center justify-center poster-head text-lg text-black`}>
-            {opportunity.orgLogo}
+          <div 
+            className="w-10 h-10 rounded-lg flex items-center justify-center poster-head text-lg text-[#0B0B0C]"
+            style={{ backgroundColor: primaryColor }}
+          >
+            {brand?.logo || opportunity.orgLogo}
           </div>
           <h3 className="poster-head text-lg text-[#F3F3F3] uppercase">{opportunity.orgName}</h3>
         </div>
@@ -44,7 +46,7 @@ export default function OpportunityPosterCard({ opportunity }: OpportunityPoster
 
         {/* Avg Earnings - Big */}
         <div className="text-center py-2">
-          <div className="poster-num-lg text-[#FF5F1F]" data-testid={`earnings-${opportunity.id}`}>
+          <div className="poster-num-lg" style={{ color: primaryColor }} data-testid={`earnings-${opportunity.id}`}>
             {opportunity.avgEarnings}
           </div>
           <p className="poster-head text-sm uppercase text-[#9ca3af] tracking-wider">/WEEK</p>
@@ -54,7 +56,7 @@ export default function OpportunityPosterCard({ opportunity }: OpportunityPoster
         <div className="space-y-2">
           <div className="flex items-center text-sm text-[#9ca3af]">
             <MapPin className="w-4 h-4 mr-2" />
-            <span data-testid={`location-${opportunity.id}`}>{opportunity.location}</span>
+            <span data-testid={`location-${opportunity.id}`}>{locationString}</span>
             <span className="ml-auto" data-testid={`duration-${opportunity.id}`}>{opportunity.duration}</span>
           </div>
         </div>
@@ -64,7 +66,12 @@ export default function OpportunityPosterCard({ opportunity }: OpportunityPoster
           {opportunity.benefits.map((benefit, i) => (
             <span 
               key={i}
-              className="px-3 py-1 bg-[#FF5F1F]/20 text-[#FF5F1F] rounded-full text-xs font-medium poster-head uppercase tracking-wide"
+              className="px-3 py-1 rounded-full text-xs font-medium poster-head uppercase tracking-wide border"
+              style={{ 
+                backgroundColor: `${accentColor}20`, 
+                color: accentColor,
+                borderColor: `${accentColor}40`
+              }}
               data-testid={`benefit-${opportunity.id}-${i}`}
             >
               {benefit}
@@ -102,7 +109,8 @@ export default function OpportunityPosterCard({ opportunity }: OpportunityPoster
 
         {/* Apply Now CTA */}
         <button 
-          className="w-full bg-[#F3F3F3] text-black px-4 py-3 rounded-md hover:opacity-90 poster-head tracking-wide transition-opacity uppercase"
+          className="w-full px-4 py-3 rounded-md hover:opacity-90 poster-head tracking-wide transition-opacity uppercase text-[#0B0B0C]"
+          style={{ backgroundColor: accentColor }}
           data-testid={`button-apply-${opportunity.id}`}
         >
           APPLY NOW
