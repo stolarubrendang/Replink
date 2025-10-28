@@ -74,7 +74,7 @@ export default function OpportunitiesSection() {
                 <div className="space-y-3">
                   <div className="flex items-center text-sm text-[#9ca3af]">
                     <MapPin className="w-4 h-4 mr-2" />
-                    <span>{opportunity.location}</span>
+                    <span>{typeof opportunity.location === 'string' ? opportunity.location : `${opportunity.location.city}, ${opportunity.location.state}`}</span>
                     <span className="ml-auto">{opportunity.duration}</span>
                   </div>
                   

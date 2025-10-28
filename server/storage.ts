@@ -1,29 +1,66 @@
-import { type User, type InsertUser, type HeroSlide, type Opportunity, type Recognition, type OrgHighlight } from "@shared/schema";
+import { type User, type InsertUser, type OrgProfile, type InsertOrgProfile, type HeroSlide, type Opportunity, type InsertOpportunity, type Recognition, type OrgHighlight } from "@shared/schema";
 import { randomUUID } from "crypto";
+import bcrypt from "bcryptjs";
 
 export interface IStorage {
+  // User management
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  verifyPassword(username: string, password: string): Promise<User | null>;
+  
+  // Org profile management
+  getOrgProfile(userId: string): Promise<OrgProfile | undefined>;
+  createOrgProfile(profile: InsertOrgProfile): Promise<OrgProfile>;
+  
+  // Data retrieval
   getHeroSlides(): Promise<HeroSlide[]>;
   getOpportunities(): Promise<Opportunity[]>;
+  getOpportunitiesByOrg(orgUserId: string): Promise<Opportunity[]>;
+  createOpportunity(opportunity: InsertOpportunity): Promise<Opportunity>;
   getRecognitions(): Promise<Recognition[]>;
   getOrgHighlights(): Promise<OrgHighlight[]>;
 }
 
 export class MemStorage implements IStorage {
   private users: Map<string, User>;
+  private orgProfiles: Map<string, OrgProfile>;
   private heroSlides!: HeroSlide[];
-  private opportunities!: Opportunity[];
+  private opportunities: Opportunity[];
   private recognitions!: Recognition[];
   private orgHighlights!: OrgHighlight[];
 
   constructor() {
     this.users = new Map();
+    this.orgProfiles = new Map();
+    this.opportunities = [];
     this.initializeData();
   }
 
   private initializeData() {
+    // Initialize test org account
+    const testOrgPasswordHash = bcrypt.hashSync("password123", 10);
+    const testOrgId = randomUUID();
+    const testOrg: User = {
+      id: testOrgId,
+      username: "testorg",
+      passwordHash: testOrgPasswordHash,
+      role: "org",
+      displayName: "Test Organization",
+    };
+    this.users.set(testOrgId, testOrg);
+
+    // Create org profile for test org
+    const testOrgProfileId = randomUUID();
+    const testOrgProfile: OrgProfile = {
+      id: testOrgProfileId,
+      userId: testOrgId,
+      companyName: "TEST COMPANY",
+      logo: "TC",
+      accentColor: "#FF5F1F",
+    };
+    this.orgProfiles.set(testOrgProfileId, testOrgProfile);
+
     // Initialize hero slides
     this.heroSlides = [
       {
@@ -67,49 +104,55 @@ export class MemStorage implements IStorage {
       },
     ];
 
-    // Initialize opportunities
+    // Initialize seed opportunities
     this.opportunities = [
       {
         id: randomUUID(),
+        orgUserId: null,
         orgName: "SUNRUN",
         orgLogo: "S",
         role: "PHOENIX BLITZ",
-        location: "Phoenix, AZ",
+        location: { city: "Phoenix", state: "AZ" },
         duration: "3 days",
         avgEarnings: "$2,500",
-        benefits: ["Flights", "Hotel", "Bonus"],
+        benefits: ["Flights Covered", "Hotel Included", "Performance Bonus", "Brand-New Leads"],
+        compPlan: "Base + Commission",
         availableSpots: 12,
         totalSpots: 15,
         description: "Join Sunrun's Phoenix blitz — reps average $2.8k in just 3 days. Flights + hotel covered.",
-        accentColor: "red",
+        accentColor: "#FF5F1F",
       },
       {
         id: randomUUID(),
+        orgUserId: null,
         orgName: "VIVINT",
         orgLogo: "V",
         role: "AUSTIN BLITZ",
-        location: "Austin, TX",
+        location: { city: "Austin", state: "TX" },
         duration: "5 days",
         avgEarnings: "$1,800",
-        benefits: ["Training", "Leads"],
+        benefits: ["Top-Notch Training", "Brand-New Leads", "Team Support"],
+        compPlan: "Commission Only",
         availableSpots: 8,
         totalSpots: 12,
         description: "Experience Vivint's proven system in Austin's booming market. Full training and warm leads provided.",
-        accentColor: "red",
+        accentColor: "#FF5F1F",
       },
       {
         id: randomUUID(),
+        orgUserId: null,
         orgName: "ADT",
         orgLogo: "A",
         role: "TAMPA BLITZ",
-        location: "Tampa, FL",
+        location: { city: "Tampa", state: "FL" },
         duration: "4 days",
         avgEarnings: "$2,200",
-        benefits: ["Hotel", "Bonus", "Car"],
+        benefits: ["Hotel Included", "Performance Bonus", "Company Car", "Flexible Schedule"],
+        compPlan: "Base + Commission",
         availableSpots: 5,
         totalSpots: 10,
         description: "ADT Tampa expansion needs top performers. Hotel, car, and performance bonuses included.",
-        accentColor: "red",
+        accentColor: "#FF5F1F",
       },
     ];
 
@@ -202,12 +245,44 @@ export class MemStorage implements IStorage {
     return user;
   }
 
+  async verifyPassword(username: string, password: string): Promise<User | null> {
+    const user = await this.getUserByUsername(username);
+    if (!user) return null;
+    
+    const isValid = await bcrypt.compare(password, user.passwordHash);
+    return isValid ? user : null;
+  }
+
+  async getOrgProfile(userId: string): Promise<OrgProfile | undefined> {
+    return Array.from(this.orgProfiles.values()).find(
+      (profile) => profile.userId === userId
+    );
+  }
+
+  async createOrgProfile(insertProfile: InsertOrgProfile): Promise<OrgProfile> {
+    const id = randomUUID();
+    const profile: OrgProfile = { ...insertProfile, id };
+    this.orgProfiles.set(id, profile);
+    return profile;
+  }
+
   async getHeroSlides(): Promise<HeroSlide[]> {
     return [...this.heroSlides].sort((a, b) => a.order - b.order);
   }
 
   async getOpportunities(): Promise<Opportunity[]> {
     return [...this.opportunities];
+  }
+
+  async getOpportunitiesByOrg(orgUserId: string): Promise<Opportunity[]> {
+    return this.opportunities.filter(opp => opp.orgUserId === orgUserId);
+  }
+
+  async createOpportunity(insertOpportunity: InsertOpportunity): Promise<Opportunity> {
+    const id = randomUUID();
+    const opportunity: Opportunity = { ...insertOpportunity, id };
+    this.opportunities.push(opportunity);
+    return opportunity;
   }
 
   async getRecognitions(): Promise<Recognition[]> {

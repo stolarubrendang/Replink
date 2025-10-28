@@ -1,5 +1,9 @@
 import { useState } from "react";
 import { Plus, X, Upload } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 
 type OpportunityData = {
   title: string;
@@ -36,6 +40,49 @@ const defaultOpportunity: OpportunityData = {
 export default function OpportunityEditor() {
   const [opportunity, setOpportunity] = useState<OpportunityData>(defaultOpportunity);
   const [newBenefit, setNewBenefit] = useState("");
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const { orgProfile } = useAuth();
+
+  const createOpportunityMutation = useMutation({
+    mutationFn: async (data: OpportunityData) => {
+      return apiRequest("/api/opportunities", {
+        method: "POST",
+        body: JSON.stringify({
+          role: data.role,
+          location: data.location,
+          duration: data.duration,
+          avgEarnings: data.avgEarnings,
+          benefits: data.benefits,
+          compPlan: "Commission Only", // Default for now
+          availableSpots: data.availableSpots,
+          totalSpots: data.totalSpots,
+          description: data.hookText,
+        }),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/opportunities"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/opportunities/mine"] });
+      toast({
+        title: "Opportunity created!",
+        description: "Your opportunity is now live and visible to sales reps.",
+      });
+      // Reset form
+      setOpportunity(defaultOpportunity);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to create opportunity",
+        description: error.message || "Something went wrong",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSave = () => {
+    createOpportunityMutation.mutate(opportunity);
+  };
 
   const predefinedBenefits = ["FLIGHTS", "HOTEL", "BONUS", "Brand-New Leads", "Top-Notch Training"];
 
@@ -436,10 +483,12 @@ export default function OpportunityEditor() {
 
             {/* Save Button */}
             <button 
-              className="w-full px-6 py-3 bg-[#28D1B4] text-[#0B0B0C] rounded poster-head uppercase tracking-wide hover:bg-[#28D1B4]/80 transition-colors"
+              onClick={handleSave}
+              disabled={createOpportunityMutation.isPending}
+              className="w-full px-6 py-3 bg-[#28D1B4] text-[#0B0B0C] rounded poster-head uppercase tracking-wide hover:bg-[#28D1B4]/80 transition-colors disabled:opacity-50"
               data-testid="button-save-opportunity"
             >
-              Save Opportunity
+              {createOpportunityMutation.isPending ? "CREATING..." : "CREATE OPPORTUNITY"}
             </button>
           </div>
         </div>

@@ -6,7 +6,17 @@ import { z } from "zod";
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+  passwordHash: text("password_hash").notNull(),
+  role: text("role").notNull().$type<"rep" | "org">(),
+  displayName: text("display_name").notNull(),
+});
+
+export const orgProfiles = pgTable("org_profiles", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  companyName: text("company_name").notNull(),
+  logo: text("logo"),
+  accentColor: text("accent_color").notNull().default("#28D1B4"),
 });
 
 export const heroSlides = pgTable("hero_slides", {
@@ -25,6 +35,7 @@ export const heroSlides = pgTable("hero_slides", {
 
 export const opportunities = pgTable("opportunities", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  orgUserId: varchar("org_user_id").references(() => users.id),
   orgName: text("org_name").notNull(),
   orgLogo: text("org_logo").notNull(),
   role: text("role").notNull(),
@@ -62,9 +73,12 @@ export const orgHighlights = pgTable("org_highlights", {
   accentColor: text("accent_color").notNull(),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
+export const insertUserSchema = createInsertSchema(users).omit({
+  id: true,
+});
+
+export const insertOrgProfileSchema = createInsertSchema(orgProfiles).omit({
+  id: true,
 });
 
 export const insertHeroSlideSchema = createInsertSchema(heroSlides).omit({
@@ -85,6 +99,9 @@ export const insertOrgHighlightSchema = createInsertSchema(orgHighlights).omit({
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+
+export type OrgProfile = typeof orgProfiles.$inferSelect;
+export type InsertOrgProfile = z.infer<typeof insertOrgProfileSchema>;
 
 export type HeroSlide = typeof heroSlides.$inferSelect;
 export type InsertHeroSlide = z.infer<typeof insertHeroSlideSchema>;
