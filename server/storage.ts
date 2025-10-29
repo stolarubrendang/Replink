@@ -1,6 +1,9 @@
-import { type User, type InsertUser, type OrgProfile, type InsertOrgProfile, type RepProfile, type InsertRepProfile, type HeroSlide, type Opportunity, type InsertOpportunity, type Recognition, type OrgHighlight } from "@shared/schema";
+import { type User, type InsertUser, type OrgProfile, type InsertOrgProfile, type RepProfile, type InsertRepProfile, type HeroSlide, type Opportunity, type InsertOpportunity, type Recognition, type OrgHighlight, users, orgProfiles, repProfiles, heroSlides, opportunities, recognitions, orgHighlights } from "@shared/schema";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
+import { drizzle } from "drizzle-orm/neon-http";
+import { neon } from "@neondatabase/serverless";
+import { eq } from "drizzle-orm";
 
 export interface IStorage {
   // User management
@@ -335,4 +338,130 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+// Database connection setup
+const sql = neon(process.env.DATABASE_URL!);
+const db = drizzle(sql);
+
+export class DbStorage implements IStorage {
+  private seedData: MemStorage;
+
+  constructor() {
+    // Create seed data instance for seed operations
+    this.seedData = new MemStorage();
+    this.initializeDatabase();
+  }
+
+  private async initializeDatabase() {
+    try {
+      // Check if we need to seed the database
+      const existingUsers = await db.select().from(users).limit(1);
+      
+      if (existingUsers.length === 0) {
+        // Seed with test org account
+        const testOrgPasswordHash = await bcrypt.hash("password123", 10);
+        await db.insert(users).values({
+          username: "testorg",
+          passwordHash: testOrgPasswordHash,
+          role: "org",
+          displayName: "Test Organization",
+        });
+        
+        console.log("Database seeded with test organization account");
+      }
+    } catch (error) {
+      console.error("Failed to initialize database:", error);
+    }
+  }
+
+  async getUser(id: string): Promise<User | undefined> {
+    const result = await db.select().from(users).where(eq(users.id, id)).limit(1);
+    return result[0];
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const result = await db.select().from(users).where(eq(users.username, username)).limit(1);
+    return result[0];
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const result = await db.insert(users).values(insertUser).returning();
+    return result[0];
+  }
+
+  async verifyPassword(username: string, password: string): Promise<User | null> {
+    const user = await this.getUserByUsername(username);
+    if (!user) return null;
+    
+    const isValid = await bcrypt.compare(password, user.passwordHash);
+    return isValid ? user : null;
+  }
+
+  async getOrgProfile(userId: string): Promise<OrgProfile | undefined> {
+    const result = await db.select().from(orgProfiles).where(eq(orgProfiles.userId, userId)).limit(1);
+    return result[0];
+  }
+
+  async createOrgProfile(insertProfile: InsertOrgProfile): Promise<OrgProfile> {
+    const result = await db.insert(orgProfiles).values(insertProfile).returning();
+    return result[0];
+  }
+
+  async getRepProfile(userId: string): Promise<RepProfile | undefined> {
+    const result = await db.select().from(repProfiles).where(eq(repProfiles.userId, userId)).limit(1);
+    return result[0];
+  }
+
+  async createRepProfile(insertProfile: InsertRepProfile): Promise<RepProfile> {
+    const result = await db.insert(repProfiles).values(insertProfile).returning();
+    return result[0];
+  }
+
+  async updateRepProfile(userId: string, updates: Partial<InsertRepProfile>): Promise<RepProfile> {
+    const existingProfile = await this.getRepProfile(userId);
+    if (!existingProfile) {
+      throw new Error("Rep profile not found");
+    }
+    
+    const result = await db
+      .update(repProfiles)
+      .set(updates)
+      .where(eq(repProfiles.userId, userId))
+      .returning();
+    
+    return result[0];
+  }
+
+  async getHeroSlides(): Promise<HeroSlide[]> {
+    // Use seed data for now since hero slides are static
+    return this.seedData.getHeroSlides();
+  }
+
+  async getOpportunities(): Promise<Opportunity[]> {
+    const dbOpps = await db.select().from(opportunities);
+    const seedOpps = await this.seedData.getOpportunities();
+    // Combine database opportunities with seed opportunities
+    return [...dbOpps, ...seedOpps];
+  }
+
+  async getOpportunitiesByOrg(orgUserId: string): Promise<Opportunity[]> {
+    const result = await db.select().from(opportunities).where(eq(opportunities.orgUserId, orgUserId));
+    return result;
+  }
+
+  async createOpportunity(insertOpportunity: InsertOpportunity): Promise<Opportunity> {
+    const result = await db.insert(opportunities).values(insertOpportunity).returning();
+    return result[0];
+  }
+
+  async getRecognitions(): Promise<Recognition[]> {
+    // Use seed data for now since recognitions are static
+    return this.seedData.getRecognitions();
+  }
+
+  async getOrgHighlights(): Promise<OrgHighlight[]> {
+    // Use seed data for now since org highlights are static
+    return this.seedData.getOrgHighlights();
+  }
+}
+
+export const storage = new DbStorage();
