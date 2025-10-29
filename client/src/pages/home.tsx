@@ -1,3 +1,6 @@
+import { useEffect } from "react";
+import { useLocation } from "wouter";
+import { useAuth } from "@/contexts/AuthContext";
 import Navigation from "@/components/navigation";
 import HeroCarousel from "@/components/hero-carousel";
 import OpportunitiesSection from "@/components/opportunities-section";
@@ -5,6 +8,16 @@ import RecognitionSection from "@/components/recognition-section";
 import OrgHighlights from "@/components/org-highlights";
 
 export default function Home() {
+  const { user, repProfile, isLoading } = useAuth();
+  const [, setLocation] = useLocation();
+
+  useEffect(() => {
+    // Redirect reps who haven't completed onboarding
+    if (!isLoading && user && user.role === "rep" && (!repProfile || repProfile.onboardingCompleted === 0)) {
+      setLocation("/onboarding");
+    }
+  }, [user, repProfile, isLoading, setLocation]);
+
   return (
     <div className="min-h-screen bg-[#0B0B0C] text-[#F3F3F3] font-inter">
       <Navigation />

@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type OrgProfile, type InsertOrgProfile, type HeroSlide, type Opportunity, type InsertOpportunity, type Recognition, type OrgHighlight } from "@shared/schema";
+import { type User, type InsertUser, type OrgProfile, type InsertOrgProfile, type RepProfile, type InsertRepProfile, type HeroSlide, type Opportunity, type InsertOpportunity, type Recognition, type OrgHighlight } from "@shared/schema";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
 
@@ -13,6 +13,11 @@ export interface IStorage {
   getOrgProfile(userId: string): Promise<OrgProfile | undefined>;
   createOrgProfile(profile: InsertOrgProfile): Promise<OrgProfile>;
   
+  // Rep profile management
+  getRepProfile(userId: string): Promise<RepProfile | undefined>;
+  createRepProfile(profile: InsertRepProfile): Promise<RepProfile>;
+  updateRepProfile(userId: string, profile: Partial<InsertRepProfile>): Promise<RepProfile>;
+  
   // Data retrieval
   getHeroSlides(): Promise<HeroSlide[]>;
   getOpportunities(): Promise<Opportunity[]>;
@@ -25,6 +30,7 @@ export interface IStorage {
 export class MemStorage implements IStorage {
   private users: Map<string, User>;
   private orgProfiles: Map<string, OrgProfile>;
+  private repProfiles: Map<string, RepProfile>;
   private heroSlides!: HeroSlide[];
   private opportunities: Opportunity[];
   private recognitions!: Recognition[];
@@ -33,6 +39,7 @@ export class MemStorage implements IStorage {
   constructor() {
     this.users = new Map();
     this.orgProfiles = new Map();
+    this.repProfiles = new Map();
     this.opportunities = [];
     this.initializeData();
   }
@@ -264,6 +271,40 @@ export class MemStorage implements IStorage {
     const profile: OrgProfile = { ...insertProfile, id };
     this.orgProfiles.set(id, profile);
     return profile;
+  }
+
+  async getRepProfile(userId: string): Promise<RepProfile | undefined> {
+    return Array.from(this.repProfiles.values()).find(
+      (profile) => profile.userId === userId
+    );
+  }
+
+  async createRepProfile(insertProfile: InsertRepProfile): Promise<RepProfile> {
+    const id = randomUUID();
+    const profile: RepProfile = { 
+      ...insertProfile, 
+      id,
+      photoUrl: insertProfile.photoUrl || null,
+      videoUrl: insertProfile.videoUrl || null,
+      yearsExperience: insertProfile.yearsExperience || null,
+      accomplishments: insertProfile.accomplishments || null,
+      industries: insertProfile.industries || null,
+      preferredLocations: insertProfile.preferredLocations || null,
+      culturePreferences: insertProfile.culturePreferences || null,
+      compensationPreferences: insertProfile.compensationPreferences || null,
+    };
+    this.repProfiles.set(id, profile);
+    return profile;
+  }
+
+  async updateRepProfile(userId: string, updates: Partial<InsertRepProfile>): Promise<RepProfile> {
+    const existingProfile = await this.getRepProfile(userId);
+    if (!existingProfile) {
+      throw new Error("Rep profile not found");
+    }
+    const updatedProfile: RepProfile = { ...existingProfile, ...updates };
+    this.repProfiles.set(existingProfile.id, updatedProfile);
+    return updatedProfile;
   }
 
   async getHeroSlides(): Promise<HeroSlide[]> {

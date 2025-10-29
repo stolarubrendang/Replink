@@ -1,11 +1,12 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import type { User, OrgProfile } from "@shared/schema";
+import type { User, OrgProfile, RepProfile } from "@shared/schema";
 
 interface AuthSession {
   user: Omit<User, 'passwordHash'> | null;
   orgProfile: OrgProfile | null;
+  repProfile: RepProfile | null;
 }
 
 interface AuthContextType extends AuthSession {
@@ -38,10 +39,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loginMutation = useMutation({
     mutationFn: async ({ username, password }: { username: string; password: string }) => {
-      return apiRequest("/auth/login", {
+      const res = await fetch("/auth/login", {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),
+        credentials: "include",
       });
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.message || "Login failed");
+      }
+      return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/auth/session"] });
@@ -50,10 +58,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const registerMutation = useMutation({
     mutationFn: async (data: RegisterData) => {
-      return apiRequest("/auth/register", {
+      const res = await fetch("/auth/register", {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
+        credentials: "include",
       });
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.message || "Registration failed");
+      }
+      return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/auth/session"] });
@@ -62,9 +77,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      return apiRequest("/auth/logout", {
+      const res = await fetch("/auth/logout", {
         method: "POST",
+        credentials: "include",
       });
+      if (!res.ok) {
+        throw new Error("Logout failed");
+      }
+      return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/auth/session"] });
@@ -86,6 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value: AuthContextType = {
     user: session?.user || null,
     orgProfile: session?.orgProfile || null,
+    repProfile: session?.repProfile || null,
     isLoading,
     login,
     register,

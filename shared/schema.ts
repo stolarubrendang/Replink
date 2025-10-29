@@ -19,6 +19,28 @@ export const orgProfiles = pgTable("org_profiles", {
   accentColor: text("accent_color").notNull().default("#28D1B4"),
 });
 
+export const repProfiles = pgTable("rep_profiles", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  photoUrl: text("photo_url"),
+  videoUrl: text("video_url"),
+  yearsExperience: integer("years_experience"),
+  accomplishments: text("accomplishments").array(),
+  industries: text("industries").array(),
+  preferredLocations: jsonb("preferred_locations").$type<{city: string; state: string}[]>(),
+  culturePreferences: jsonb("culture_preferences").$type<{
+    managementStyle?: string[];
+    teamSize?: string;
+    trainingImportance?: string;
+    scheduleFlexibility?: string;
+  }>(),
+  compensationPreferences: jsonb("compensation_preferences").$type<{
+    minWeeklyEarnings?: number;
+    preferredStructure?: string[];
+  }>(),
+  onboardingCompleted: integer("onboarding_completed").notNull().default(0),
+});
+
 export const heroSlides = pgTable("hero_slides", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   title: text("title").notNull(),
@@ -81,6 +103,10 @@ export const insertOrgProfileSchema = createInsertSchema(orgProfiles).omit({
   id: true,
 });
 
+export const insertRepProfileSchema = createInsertSchema(repProfiles).omit({
+  id: true,
+});
+
 export const insertHeroSlideSchema = createInsertSchema(heroSlides).omit({
   id: true,
 });
@@ -102,6 +128,9 @@ export type User = typeof users.$inferSelect;
 
 export type OrgProfile = typeof orgProfiles.$inferSelect;
 export type InsertOrgProfile = z.infer<typeof insertOrgProfileSchema>;
+
+export type RepProfile = typeof repProfiles.$inferSelect;
+export type InsertRepProfile = z.infer<typeof insertRepProfileSchema>;
 
 export type HeroSlide = typeof heroSlides.$inferSelect;
 export type InsertHeroSlide = z.infer<typeof insertHeroSlideSchema>;

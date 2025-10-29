@@ -125,7 +125,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       orgProfile = await storage.getOrgProfile(user.id);
     }
     
-    res.json({ user: userWithoutPassword, orgProfile });
+    // Get rep profile if user is a rep
+    let repProfile = null;
+    if (user.role === "rep") {
+      repProfile = await storage.getRepProfile(user.id);
+    }
+    
+    res.json({ user: userWithoutPassword, orgProfile, repProfile });
   });
 
   // Hero slides endpoint
@@ -203,6 +209,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Validation error", errors: error.errors });
       }
       res.status(500).json({ message: "Failed to create opportunity" });
+    }
+  });
+
+  // Rep profile routes
+  app.get("/api/rep-profile", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const repProfile = await storage.getRepProfile(user.id);
+      res.json(repProfile || null);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch rep profile" });
+    }
+  });
+
+  app.post("/api/rep-profile", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      
+      // Check if profile already exists
+      const existingProfile = await storage.getRepProfile(user.id);
+      if (existingProfile) {
+        return res.status(400).json({ message: "Rep profile already exists. Use PUT to update." });
+      }
+
+      const profileData = { ...req.body, userId: user.id };
+      const repProfile = await storage.createRepProfile(profileData);
+      res.json(repProfile);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to create rep profile" });
+    }
+  });
+
+  app.put("/api/rep-profile", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const repProfile = await storage.updateRepProfile(user.id, req.body);
+      res.json(repProfile);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update rep profile" });
     }
   });
 

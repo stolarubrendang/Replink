@@ -10,6 +10,7 @@ import MessagesPage from "@/pages/Messages";
 import Account from "@/pages/Account";
 import Recognition from "@/pages/Recognition";
 import CreateOpportunity from "@/pages/CreateOpportunity";
+import RepOnboarding from "@/pages/RepOnboarding";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -21,6 +22,7 @@ function Router() {
       <Route path="/account" component={Account} />
       <Route path="/recognition" component={Recognition} />
       <Route path="/create-opportunity" component={CreateOpportunity} />
+      <Route path="/onboarding" component={RepOnboarding} />
       <Route component={NotFound} />
     </Switch>
   );

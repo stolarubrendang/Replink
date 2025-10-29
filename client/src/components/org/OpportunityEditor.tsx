@@ -46,8 +46,9 @@ export default function OpportunityEditor() {
 
   const createOpportunityMutation = useMutation({
     mutationFn: async (data: OpportunityData) => {
-      return apiRequest("/api/opportunities", {
+      const res = await fetch("/api/opportunities", {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           role: data.role,
           location: data.location,
@@ -59,7 +60,13 @@ export default function OpportunityEditor() {
           totalSpots: data.totalSpots,
           description: data.hookText,
         }),
+        credentials: "include",
       });
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.message || "Failed to create opportunity");
+      }
+      return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/opportunities"] });
