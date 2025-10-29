@@ -1,8 +1,9 @@
 import { useState, useMemo } from "react";
 import { motion } from "framer-motion";
+import { useQuery } from "@tanstack/react-query";
 import OpportunityFilterBar from "@/components/OpportunityFilterBar";
 import OpportunityPosterCard from "@/components/OpportunityPosterCard";
-import { opportunitiesData } from "@/data/opportunities";
+import type { Opportunity } from "@shared/schema";
 
 interface FilterState {
   location: string;
@@ -21,11 +22,18 @@ export default function OpportunitiesPage() {
     benefits: ""
   });
 
+  const { data: opportunities = [], isLoading } = useQuery<Opportunity[]>({
+    queryKey: ["/api/opportunities"],
+  });
+
   const filteredOpportunities = useMemo(() => {
-    return opportunitiesData.filter((opportunity) => {
+    return opportunities.filter((opportunity) => {
       // Location filter
-      if (filters.location && !opportunity.location.includes(filters.location)) {
-        return false;
+      if (filters.location) {
+        const locationString = `${opportunity.location.city}, ${opportunity.location.state}`;
+        if (!locationString.toLowerCase().includes(filters.location.toLowerCase())) {
+          return false;
+        }
       }
 
       // Role filter
@@ -64,7 +72,7 @@ export default function OpportunitiesPage() {
 
       return true;
     });
-  }, [filters]);
+  }, [opportunities, filters]);
 
   return (
     <div className="min-h-screen bg-[#0B0B0C]" data-testid="opportunities-page">
@@ -93,7 +101,12 @@ export default function OpportunitiesPage() {
       {/* Opportunities Grid */}
       <section className="py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {filteredOpportunities.length === 0 ? (
+          {isLoading ? (
+            <div className="text-center py-16">
+              <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-[#28D1B4] border-r-transparent"></div>
+              <p className="text-[#9ca3af] mt-4">Loading opportunities...</p>
+            </div>
+          ) : filteredOpportunities.length === 0 ? (
             <div className="text-center py-16">
               <h3 className="poster-head text-2xl text-[#9ca3af] mb-4">NO OPPORTUNITIES FOUND</h3>
               <p className="text-[#9ca3af]">Try adjusting your filters to see more results.</p>
@@ -103,7 +116,7 @@ export default function OpportunitiesPage() {
               {/* Results Count */}
               <div className="mb-8">
                 <p className="text-[#9ca3af] text-sm">
-                  Showing {filteredOpportunities.length} of {opportunitiesData.length} opportunities
+                  Showing {filteredOpportunities.length} of {opportunities.length} opportunities
                 </p>
               </div>
 
@@ -111,17 +124,12 @@ export default function OpportunitiesPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                 {filteredOpportunities.map((opportunity, index) => (
                   <motion.div
-                    key={`${opportunity.orgName}-${opportunity.role}`}
+                    key={opportunity.id}
                     initial={{ y: 40, opacity: 0 }}
                     animate={{ y: 0, opacity: 1 }}
                     transition={{ duration: 0.6, delay: index * 0.1 }}
                   >
-                    <OpportunityPosterCard 
-                      opportunity={{
-                        ...opportunity,
-                        id: `${opportunity.orgName}-${opportunity.role}`
-                      }}
-                    />
+                    <OpportunityPosterCard opportunity={opportunity} />
                   </motion.div>
                 ))}
               </div>
