@@ -1,0 +1,58 @@
+RepLink’s vision to supplant Instagram‑style discovery, LinkedIn networking and Indeed job boards means it must go beyond a plain job portal. Here are the gaps and feature ideas drawn from how those platforms work today.
+
+Dynamic social feed and short‑form video – Instagram thrives on Reels and Stories, allowing people to share quick, creative clips and 24‑hour snippets of daily life
+about.instagram.com
+. RepLink should let orgs and reps post short video reels (e.g. “day in the life,” facility tours, pitch reels) and 24‑hour story‑style snippets for culture highlights and blitz achievements. These visual feeds can be browsed like Instagram’s explore tab to discover new companies, teams or territories
+about.instagram.com
+. Add likes, comments and follow/favourite functions to build social proof and engagement.
+
+Private and group messaging – Instagram’s DMs support rich media conversations
+about.instagram.com
+. RepLink should offer threaded chats for recruiters and reps, with photo/video sharing and read receipts. Optional group chats around opportunities or blitzes could encourage peer‑to‑peer support without leaving the platform.
+
+Professional profile and endorsements – LinkedIn lets users showcase their resume, add skills and collect endorsements and recommendations from peers and managers
+lcs.com
+. RepLink should include a resume/profile builder with sections for skills, achievements, earnings history and testimonials from past managers. Allow peers to endorse skills (e.g. “closing,” “cold‑calling”) and managers to write recommendations; these social signals boost trust and help hiring orgs quickly gauge fit
+lcs.com
+.
+
+Networking and groups – LinkedIn is valued for its professional networking, global reach and industry‑specific groups
+lcs.com
+lcs.com
+. RepLink could add a “follow/connection” model so reps can build a professional network, see each other’s achievements and share best practices. The platform could host vertical‑specific groups (solar, pest, fibre) for discussions, mentorship and knowledge sharing, with events or live Q&A sessions hosted by top performers.
+
+Verified job postings with advanced filters and pay transparency – Indeed’s job search lets users filter by salary, date posted, employer and experience level
+indeed.com
+; it also provides salary research tools and company reviews
+indeed.com
+. RepLink already shows pay plans but should add more granular filters (e.g. remote vs. on‑site, company size, training intensity) and include salary estimates, typical install velocity and retention metrics next to each posting. Create a “company scorecard” similar to Indeed’s reviews, combining verified earnings data, cancel rates and rep testimonials to give applicants a transparent view of culture and management
+indeed.com
+.
+
+One‑click apply, resume upload and mobile experience – Indeed allows users to create an account, upload or build a resume and apply to jobs via desktop or mobile
+indeed.com
+indeed.com
+. RepLink should offer frictionless apply flows: import a LinkedIn profile, upload a resume or record a 60‑second video intro, then submit with one click. A polished mobile app, like Indeed’s, lets reps browse openings, set job alerts, bookmark opportunities and receive notifications
+indeed.com
+.
+
+Salary and benefits research – Before applying, Indeed users can use the “Find salaries” tool to understand pay ranges by title and location
+indeed.com
+. RepLink could offer interactive calculators where reps enter preferred territories, plan counts and experience level to see expected earnings and compare benefits across orgs; this would reinforce transparency and reduce “bait‑and‑switch”.
+
+Company reviews and culture insights – Indeed hosts employee reviews that cover pay, management and culture
+indeed.com
+. RepLink should integrate review sections on org pages where current and past reps can leave feedback, supplemented by mandatory metrics (cancel rates, retention, average rookie vs. vet earnings) to ensure reviews remain grounded in verified data.
+
+Gamified discovery and recognition – To make the platform “fun,” borrow from Instagram’s engagement loops and RepLink’s own leaderboards. Implement badges for profile completion, application streaks, and peer endorsements; show achievements in the social feed. Reward reps for referring friends or creating high‑quality video content with points or credits that unlock boosted visibility.
+
+Learning and development hub – LinkedIn Learning offers thousands of courses to help professionals upskill
+lcs.com
+. RepLink could curate micro‑trainings (e.g. advanced sales techniques, compliance refreshers) and tie them to eligibility for premium postings or higher commission tiers, with progress tracking and certificates to share publicly.
+
+Automated recommendations and alerts – LinkedIn and Indeed both surface “jobs you may be interested in” based on your profile and activity
+lcs.com
+indeed.com
+. RepLink should use AI to recommend organisations, roles and training content based on user preferences, location and past performance. Push notifications and email alerts can inform reps when new opportunities matching their criteria are posted.
+
+In essence, to replace Instagram, LinkedIn and Indeed, RepLink must evolve into a visual, social and data‑driven recruiting network. Short‑form videos, stories, endorsements, groups, transparent job search tools, company reviews and AI‑powered recommendations will make the experience fast, clear and enjoyable—transforming recruiting and opportunity discovery into a transparent, engaging social marketplace.
