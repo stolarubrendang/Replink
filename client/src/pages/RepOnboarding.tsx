@@ -73,13 +73,20 @@ export default function RepOnboarding() {
       }
       return res.json();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/auth/session"] });
+    onSuccess: async () => {
+      // Wait for session to refresh before redirecting
+      await queryClient.invalidateQueries({ queryKey: ["/auth/session"] });
+      await queryClient.refetchQueries({ queryKey: ["/auth/session"] });
+      
       toast({
         title: "Profile completed!",
         description: "Welcome to RepLink. Let's find you the perfect opportunity.",
       });
-      setLocation("/");
+      
+      // Small delay to ensure cache is updated
+      setTimeout(() => {
+        setLocation("/");
+      }, 100);
     },
     onError: (error: any) => {
       toast({
