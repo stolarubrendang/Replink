@@ -1,39 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
-import type { Recognition } from "@shared/schema";
+import { posters } from "@/data/recognition";
 
 export default function RecognitionSection() {
-  const { data: recognitions = [], isLoading } = useQuery<Recognition[]>({
-    queryKey: ["/api/recognitions"],
-  });
+  const recognitions = posters;
+  const isLoading = false;
 
-  const getOrgBgColor = (orgName: string) => {
-    if (orgName.includes("Ripple")) return "bg-teal-500";
-    if (orgName.includes("Sunrun")) return "bg-yellow-500";
-    if (orgName.includes("Tesla")) return "bg-green-500";
-    return "bg-teal-500";
-  };
-
-  const formatStat = (recognition: Recognition) => {
-    if (recognition.type === "rookie") {
-      return (
-        <div className="text-center">
-          <div className="text-4xl md:text-5xl font-bebas text-teal-500 mb-2 tracking-wider">ROOKIE</div>
-          <div className="text-4xl md:text-5xl font-bebas text-foreground tracking-wider">OF THE</div>
-          <div className="text-4xl md:text-5xl font-bebas text-foreground tracking-wider">MONTH</div>
-        </div>
-      );
-    }
-
-    return (
-      <div className="text-center">
-        <div className="text-6xl md:text-7xl font-space font-bold text-teal-500 count-animation">
-          {recognition.stat}
-        </div>
-        <p className="text-2xl font-bebas text-foreground mt-2 tracking-wider">{recognition.statLabel}</p>
-      </div>
-    );
-  };
 
   if (isLoading) {
     return (
@@ -67,45 +38,36 @@ export default function RecognitionSection() {
           LEGENDS · ROOKIES · RECORD BREAKERS
         </motion.p>
         
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {recognitions.map((recognition, index) => (
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+          {recognitions.slice(0, 8).map((poster, index) => (
             <motion.div
-              key={recognition.id}
+              key={index}
               initial={{ y: 40, opacity: 0 }}
               whileInView={{ y: 0, opacity: 1 }}
               transition={{ duration: 0.6, delay: index * 0.1 }}
               className="relative overflow-hidden rounded-xl bg-black group cursor-pointer hover:-translate-y-1 hover:shadow-xl transition-all duration-300"
-              data-testid={`recognition-card-${recognition.id}`}
+              data-testid={`recognition-card-${index}`}
             >
               <img
-                src={recognition.imageUrl}
-                alt={`${recognition.repName} - ${recognition.statLabel}`}
-                className="h-64 w-full object-cover grayscale blur-[2px] brightness-90 transition-all duration-300 group-hover:blur-0"
+                src={poster.img}
+                alt={`${poster.name} - ${poster.statLabel}`}
+                className="h-80 w-full object-cover transition-all duration-300 group-hover:scale-105"
               />
-              <div className="absolute inset-0 bg-black/40"></div>
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
               
               <div className="absolute left-5 bottom-5">
-                {recognition.type === "rookie" ? (
-                  <div>
-                    <div className="poster-num-lg text-[#28D1B4]">ROOKIE</div>
-                    <div className="uppercase text-xs opacity-80">OF THE MONTH</div>
-                  </div>
-                ) : (
-                  <div>
-                    <div className="poster-num-lg text-[#28D1B4]">{recognition.stat}</div>
-                    <div className="uppercase text-xs opacity-80">{recognition.statLabel}</div>
-                  </div>
-                )}
+                <div className="poster-num-lg text-[#28D1B4]">{poster.statValue}</div>
+                <div className="uppercase text-xs opacity-80">{poster.statLabel}</div>
               </div>
               
               <div className="absolute inset-x-0 bottom-0 translate-y-full group-hover:translate-y-0 transition-all duration-300 bg-white/10 backdrop-blur px-4 py-3 flex justify-between">
-                <span className="text-sm" data-testid={`rep-name-${recognition.id}`}>
-                  {recognition.repName} • {recognition.orgName}
+                <span className="text-sm" data-testid={`rep-name-${index}`}>
+                  {poster.name} • {poster.org}
                 </span>
                 <a 
                   className="text-[color:var(--teal)] underline" 
                   href="#"
-                  data-testid={`button-view-${recognition.id}`}
+                  data-testid={`button-view-${index}`}
                 >
                   View Profile
                 </a>
