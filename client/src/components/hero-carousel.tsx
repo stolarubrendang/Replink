@@ -1,15 +1,54 @@
 import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import type { HeroSlide } from "@shared/schema";
+import cutlerImg from '@assets/cutler_1761782775420.png';
+import jasonImg from '@assets/jaseeveritt_1761782797596.png';
+import eliottImg from '@assets/gd_1761782825967.png';
+import pontoImg from '@assets/ponto_1761782801732.png';
 
 export default function HeroCarousel() {
   const [currentSlide, setCurrentSlide] = useState(0);
 
-  const { data: slides = [], isLoading } = useQuery<HeroSlide[]>({
-    queryKey: ["/api/hero-slides"],
-  });
+  const slides = [
+    {
+      title: "GOLDEN DOOR",
+      subtitle: "THE TOP 1% OF THE TOP 1%",
+      stat: "$750,000",
+      statLabel: "IN REVENUE",
+      repName: "CUTLER WEBSTER",
+      orgName: "PROFORCE PEST CONTROL",
+      imageUrl: cutlerImg,
+    },
+    {
+      title: "GOLDEN DOOR",
+      subtitle: "IT'S A BAD DAY TO BE A BUG",
+      stat: "$750,000",
+      statLabel: "IN REVENUE",
+      repName: "JASON EVERETT",
+      orgName: "PROFORCE PEST CONTROL",
+      imageUrl: jasonImg,
+    },
+    {
+      title: "GOLDEN DOOR",
+      subtitle: "VANCOUVER DIVISION",
+      stat: "GOLDEN DOOR",
+      statLabel: "",
+      repName: "ELIOTT WINTERS",
+      orgName: "GREEN DOOR MARKETING",
+      imageUrl: eliottImg,
+    },
+    {
+      title: "TOP SELLER",
+      subtitle: "MR. AUGUST",
+      stat: "21 SIGNED",
+      statLabel: "18 SOLD",
+      repName: "MICHAEL C. & JADEN P.",
+      orgName: "PONTO MARKETING",
+      imageUrl: pontoImg,
+    },
+  ];
+
+  const isLoading = false;
 
   useEffect(() => {
     if (slides.length === 0) return;

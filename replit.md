@@ -4,6 +4,27 @@
 
 RepLink is a modern web application designed to connect top sales representatives with premier opportunities. Built as a full-stack TypeScript application, it features a React frontend with a Node.js/Express backend. The platform showcases sales achievements, opportunities, and organizational highlights through an engaging, gamified interface with hero carousels, recognition systems, and opportunity listings.
 
+## Recent Updates
+
+### Database Persistence (October 2025)
+- Implemented PostgreSQL database persistence to replace in-memory storage
+- User accounts, profiles, and opportunities now persist across server restarts
+- Created DbStorage class using Drizzle ORM with parameterized queries
+- Database automatically seeds with test organization account on first run
+
+### Community Recognition Images (October 2025)
+- Integrated 14 real community achievement photos from D2D sales organizations:
+  - ProForce Pest Control (2 Golden Door winners)
+  - Hawx Pest Control (4 achievements)
+  - Halieus Marketing (4 achievements)  
+  - Drip Marketing (2 achievements)
+  - Green Door Marketing (1 Golden Door winner)
+  - Ponto Marketing (1 Top Seller)
+- Homepage displays 8 featured recognition cards with community images
+- Recognition page shows all 14 achievement posters in responsive grid
+- Hero carousel features 4 top performers rotating every 5 seconds
+- All images imported via Vite asset system for optimized loading
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
@@ -23,7 +44,7 @@ Preferred communication style: Simple, everyday language.
 - **Runtime**: Node.js with Express.js framework
 - **Language**: TypeScript with ES modules
 - **API Design**: RESTful endpoints for data retrieval (hero slides, opportunities, recognitions, org highlights)
-- **Data Storage**: In-memory storage implementation with interface for future database integration
+- **Data Storage**: PostgreSQL database persistence via DbStorage class using Drizzle ORM (replaced MemStorage for production data persistence)
 - **Development**: Vite middleware integration for hot module replacement in development
 
 ### Database Schema
