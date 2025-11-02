@@ -207,6 +207,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Video upload endpoint with validation
+  app.post("/api/upload/video", requireAuth, upload.single("video"), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No video file uploaded" });
+      }
+
+      // Validate file type
+      const allowedMimeTypes = ['video/mp4', 'video/webm', 'video/ogg', 'video/quicktime'];
+      if (!allowedMimeTypes.includes(req.file.mimetype)) {
+        return res.status(400).json({ message: "Invalid video format. Allowed: MP4, WebM, OGG, MOV" });
+      }
+
+      // Validate file size (max 100MB)
+      const maxSize = 100 * 1024 * 1024;
+      if (req.file.size > maxSize) {
+        return res.status(400).json({ message: "Video file too large. Maximum size: 100MB" });
+      }
+
+      const objectStorage = new ObjectStorageService();
+      const fileUrl = await objectStorage.uploadFile(req.file, "videos");
+      
+      res.json({ url: fileUrl });
+    } catch (error) {
+      console.error("Video upload error:", error);
+      res.status(500).json({ message: "Failed to upload video" });
+    }
+  });
+
   // File serving endpoint
   app.get("/objects/:objectPath(*)", async (req, res) => {
     const objectStorage = new ObjectStorageService();
@@ -257,6 +286,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Rep profile routes
+  app.get("/api/rep-profile/:userId", async (req, res) => {
+    try {
+      const repProfile = await storage.getRepProfile(req.params.userId);
+      res.json(repProfile || null);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch rep profile" });
+    }
+  });
+
   app.get("/api/rep-profile", requireAuth, async (req, res) => {
     try {
       const user = req.user as User;
@@ -292,6 +330,372 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(repProfile);
     } catch (error) {
       res.status(500).json({ message: "Failed to update rep profile" });
+    }
+  });
+
+  // Industry achievements routes
+  app.get("/api/industry-achievements/:repProfileId", async (req, res) => {
+    try {
+      const achievements = await storage.getIndustryAchievementsByRepProfileId(req.params.repProfileId);
+      res.json(achievements);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch industry achievements" });
+    }
+  });
+
+  app.post("/api/industry-achievements", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const repProfile = await storage.getRepProfile(user.id);
+      if (!repProfile) {
+        return res.status(400).json({ message: "Rep profile not found" });
+      }
+
+      const achievement = await storage.createIndustryAchievement({
+        ...req.body,
+        repProfileId: repProfile.id
+      });
+      res.json(achievement);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to create industry achievement" });
+    }
+  });
+
+  app.patch("/api/industry-achievements/:id", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const repProfile = await storage.getRepProfile(user.id);
+      if (!repProfile) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      // Get existing achievement and verify ownership
+      const existing = await storage.getIndustryAchievementsByRepProfileId(repProfile.id);
+      const achievement = existing.find(a => a.id === req.params.id);
+      if (!achievement) {
+        return res.status(404).json({ message: "Not found or unauthorized" });
+      }
+
+      const updated = await storage.updateIndustryAchievement(req.params.id, req.body);
+      res.json(updated);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update industry achievement" });
+    }
+  });
+
+  app.delete("/api/industry-achievements/:id", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const repProfile = await storage.getRepProfile(user.id);
+      if (!repProfile) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      // Get existing achievement and verify ownership
+      const existing = await storage.getIndustryAchievementsByRepProfileId(repProfile.id);
+      const achievement = existing.find(a => a.id === req.params.id);
+      if (!achievement) {
+        return res.status(404).json({ message: "Not found or unauthorized" });
+      }
+
+      await storage.deleteIndustryAchievement(req.params.id);
+      res.json({ message: "Industry achievement deleted" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete industry achievement" });
+    }
+  });
+
+  // Rep awards routes
+  app.get("/api/rep-awards/:repProfileId", async (req, res) => {
+    try {
+      const awards = await storage.getRepAwardsByRepProfileId(req.params.repProfileId);
+      res.json(awards);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch rep awards" });
+    }
+  });
+
+  app.post("/api/rep-awards", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const repProfile = await storage.getRepProfile(user.id);
+      if (!repProfile) {
+        return res.status(400).json({ message: "Rep profile not found" });
+      }
+
+      const award = await storage.createRepAward({
+        ...req.body,
+        repProfileId: repProfile.id
+      });
+      res.json(award);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to create rep award" });
+    }
+  });
+
+  app.patch("/api/rep-awards/:id", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const repProfile = await storage.getRepProfile(user.id);
+      if (!repProfile) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      // Get existing award and verify ownership
+      const existing = await storage.getRepAwardsByRepProfileId(repProfile.id);
+      const award = existing.find(a => a.id === req.params.id);
+      if (!award) {
+        return res.status(404).json({ message: "Not found or unauthorized" });
+      }
+
+      const updated = await storage.updateRepAward(req.params.id, req.body);
+      res.json(updated);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update rep award" });
+    }
+  });
+
+  app.delete("/api/rep-awards/:id", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const repProfile = await storage.getRepProfile(user.id);
+      if (!repProfile) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      // Get existing award and verify ownership
+      const existing = await storage.getRepAwardsByRepProfileId(repProfile.id);
+      const award = existing.find(a => a.id === req.params.id);
+      if (!award) {
+        return res.status(404).json({ message: "Not found or unauthorized" });
+      }
+
+      await storage.deleteRepAward(req.params.id);
+      res.json({ message: "Rep award deleted" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete rep award" });
+    }
+  });
+
+  // Field gallery routes
+  app.get("/api/field-gallery/:repProfileId", async (req, res) => {
+    try {
+      const photos = await storage.getFieldGalleryByRepProfileId(req.params.repProfileId);
+      res.json(photos);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch field gallery" });
+    }
+  });
+
+  app.post("/api/field-gallery", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const repProfile = await storage.getRepProfile(user.id);
+      if (!repProfile) {
+        return res.status(400).json({ message: "Rep profile not found" });
+      }
+
+      const photo = await storage.createFieldGallery({
+        ...req.body,
+        repProfileId: repProfile.id
+      });
+      res.json(photo);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to create field gallery photo" });
+    }
+  });
+
+  app.delete("/api/field-gallery/:id", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const repProfile = await storage.getRepProfile(user.id);
+      if (!repProfile) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      // Get existing gallery items and verify ownership
+      const existing = await storage.getFieldGalleryByRepProfileId(repProfile.id);
+      const photo = existing.find(p => p.id === req.params.id);
+      if (!photo) {
+        return res.status(404).json({ message: "Not found or unauthorized" });
+      }
+
+      await storage.deleteFieldGallery(req.params.id);
+      res.json({ message: "Field gallery photo deleted" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete field gallery photo" });
+    }
+  });
+
+  // Org profile routes
+  app.get("/api/org-profile/:userId", async (req, res) => {
+    try {
+      const orgProfile = await storage.getOrgProfile(req.params.userId);
+      res.json(orgProfile || null);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch org profile" });
+    }
+  });
+
+  app.put("/api/org-profile", requireOrg, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const orgProfile = await storage.updateOrgProfile(user.id, req.body);
+      res.json(orgProfile);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update org profile" });
+    }
+  });
+
+  // Partner companies routes
+  app.get("/api/partner-companies/:userId", async (req, res) => {
+    try {
+      const orgProfile = await storage.getOrgProfile(req.params.userId);
+      if (!orgProfile) {
+        return res.status(404).json({ message: "Org profile not found" });
+      }
+      const partners = await storage.getPartnerCompaniesByOrgProfileId(orgProfile.id);
+      res.json(partners);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch partner companies" });
+    }
+  });
+
+  app.post("/api/partner-companies", requireOrg, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const orgProfile = await storage.getOrgProfile(user.id);
+      if (!orgProfile) {
+        return res.status(400).json({ message: "Organization profile not found" });
+      }
+
+      const partner = await storage.createPartnerCompany({
+        ...req.body,
+        orgProfileId: orgProfile.id
+      });
+      res.json(partner);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to create partner company" });
+    }
+  });
+
+  app.patch("/api/partner-companies/:id", requireOrg, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const orgProfile = await storage.getOrgProfile(user.id);
+      if (!orgProfile) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      // Get existing partner companies and verify ownership
+      const existing = await storage.getPartnerCompaniesByOrgProfileId(orgProfile.id);
+      const partner = existing.find(p => p.id === req.params.id);
+      if (!partner) {
+        return res.status(404).json({ message: "Not found or unauthorized" });
+      }
+
+      const updated = await storage.updatePartnerCompany(req.params.id, req.body);
+      res.json(updated);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update partner company" });
+    }
+  });
+
+  app.delete("/api/partner-companies/:id", requireOrg, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const orgProfile = await storage.getOrgProfile(user.id);
+      if (!orgProfile) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      // Get existing partner companies and verify ownership
+      const existing = await storage.getPartnerCompaniesByOrgProfileId(orgProfile.id);
+      const partner = existing.find(p => p.id === req.params.id);
+      if (!partner) {
+        return res.status(404).json({ message: "Not found or unauthorized" });
+      }
+
+      await storage.deletePartnerCompany(req.params.id);
+      res.json({ message: "Partner company deleted" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete partner company" });
+    }
+  });
+
+  // Org records routes
+  app.get("/api/org-records/:userId", async (req, res) => {
+    try {
+      const orgProfile = await storage.getOrgProfile(req.params.userId);
+      if (!orgProfile) {
+        return res.status(404).json({ message: "Org profile not found" });
+      }
+      const records = await storage.getOrgRecordsByOrgProfileId(orgProfile.id);
+      res.json(records);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch org records" });
+    }
+  });
+
+  app.post("/api/org-records", requireOrg, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const orgProfile = await storage.getOrgProfile(user.id);
+      if (!orgProfile) {
+        return res.status(400).json({ message: "Organization profile not found" });
+      }
+
+      const record = await storage.createOrgRecord({
+        ...req.body,
+        orgProfileId: orgProfile.id
+      });
+      res.json(record);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to create org record" });
+    }
+  });
+
+  app.patch("/api/org-records/:id", requireOrg, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const orgProfile = await storage.getOrgProfile(user.id);
+      if (!orgProfile) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      // Get existing org records and verify ownership
+      const existing = await storage.getOrgRecordsByOrgProfileId(orgProfile.id);
+      const record = existing.find(r => r.id === req.params.id);
+      if (!record) {
+        return res.status(404).json({ message: "Not found or unauthorized" });
+      }
+
+      const updated = await storage.updateOrgRecord(req.params.id, req.body);
+      res.json(updated);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update org record" });
+    }
+  });
+
+  app.delete("/api/org-records/:id", requireOrg, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const orgProfile = await storage.getOrgProfile(user.id);
+      if (!orgProfile) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      // Get existing org records and verify ownership
+      const existing = await storage.getOrgRecordsByOrgProfileId(orgProfile.id);
+      const record = existing.find(r => r.id === req.params.id);
+      if (!record) {
+        return res.status(404).json({ message: "Not found or unauthorized" });
+      }
+
+      await storage.deleteOrgRecord(req.params.id);
+      res.json({ message: "Org record deleted" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete org record" });
     }
   });
 

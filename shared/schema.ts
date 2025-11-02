@@ -16,7 +16,36 @@ export const orgProfiles = pgTable("org_profiles", {
   userId: varchar("user_id").notNull().references(() => users.id),
   companyName: text("company_name").notNull(),
   logo: text("logo"),
+  logoUrl: text("logo_url"),
   accentColor: text("accent_color").notNull().default("#28D1B4"),
+  missionStatement: text("mission_statement"),
+  totalCommissionsPaid: integer("total_commissions_paid"),
+  sixFigureEarnersCount: integer("six_figure_earners_count"),
+  fastestTo100K: text("fastest_to_100k"),
+  fastestTo100KDays: integer("fastest_to_100k_days"),
+  fastestTo100KProofUrl: text("fastest_to_100k_proof_url"),
+  teamCultureImages: text("team_culture_images").array(),
+});
+
+export const partnerCompanies = pgTable("partner_companies", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  orgProfileId: varchar("org_profile_id").notNull().references(() => orgProfiles.id),
+  companyName: text("company_name").notNull(),
+  logoUrl: text("logo_url"),
+  totalPaid: integer("total_paid"),
+  repCount: integer("rep_count"),
+  proofUrl: text("proof_url"),
+  verified: integer("verified").notNull().default(0),
+});
+
+export const orgRecords = pgTable("org_records", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  orgProfileId: varchar("org_profile_id").notNull().references(() => orgProfiles.id),
+  recordType: text("record_type").notNull(),
+  recordValue: text("record_value").notNull(),
+  holderName: text("holder_name"),
+  proofUrl: text("proof_url"),
+  verified: integer("verified").notNull().default(0),
 });
 
 export const repProfiles = pgTable("rep_profiles", {
@@ -24,7 +53,13 @@ export const repProfiles = pgTable("rep_profiles", {
   userId: varchar("user_id").notNull().references(() => users.id),
   photoUrl: text("photo_url"),
   videoUrl: text("video_url"),
+  introVideoUrl: text("intro_video_url"),
   yearsExperience: integer("years_experience"),
+  totalEarnings: integer("total_earnings"),
+  doorsKnocked: integer("doors_knocked"),
+  closeRate: text("close_rate"),
+  awardsCount: integer("awards_count").notNull().default(0),
+  isPublic: integer("is_public").notNull().default(1),
   accomplishments: text("accomplishments").array(),
   industries: text("industries").array(),
   preferredLocations: jsonb("preferred_locations").$type<{city: string; state: string}[]>(),
@@ -39,6 +74,33 @@ export const repProfiles = pgTable("rep_profiles", {
     preferredStructure?: string[];
   }>(),
   onboardingCompleted: integer("onboarding_completed").notNull().default(0),
+});
+
+export const industryAchievements = pgTable("industry_achievements", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  repProfileId: varchar("rep_profile_id").notNull().references(() => repProfiles.id),
+  industry: text("industry").notNull(),
+  earnings: integer("earnings").notNull(),
+  year: integer("year").notNull(),
+  achievement: text("achievement"),
+  proofUrl: text("proof_url"),
+  verified: integer("verified").notNull().default(0),
+});
+
+export const repAwards = pgTable("rep_awards", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  repProfileId: varchar("rep_profile_id").notNull().references(() => repProfiles.id),
+  awardType: text("award_type").notNull(),
+  year: integer("year").notNull(),
+  proofUrl: text("proof_url"),
+  verified: integer("verified").notNull().default(0),
+});
+
+export const fieldGallery = pgTable("field_gallery", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  repProfileId: varchar("rep_profile_id").notNull().references(() => repProfiles.id),
+  photoUrl: text("photo_url").notNull(),
+  caption: text("caption"),
 });
 
 export const heroSlides = pgTable("hero_slides", {
@@ -128,6 +190,26 @@ export const insertOrgHighlightSchema = createInsertSchema(orgHighlights).omit({
   id: true,
 });
 
+export const insertIndustryAchievementSchema = createInsertSchema(industryAchievements).omit({
+  id: true,
+});
+
+export const insertRepAwardSchema = createInsertSchema(repAwards).omit({
+  id: true,
+});
+
+export const insertFieldGallerySchema = createInsertSchema(fieldGallery).omit({
+  id: true,
+});
+
+export const insertPartnerCompanySchema = createInsertSchema(partnerCompanies).omit({
+  id: true,
+});
+
+export const insertOrgRecordSchema = createInsertSchema(orgRecords).omit({
+  id: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 
@@ -148,3 +230,18 @@ export type InsertRecognition = z.infer<typeof insertRecognitionSchema>;
 
 export type OrgHighlight = typeof orgHighlights.$inferSelect;
 export type InsertOrgHighlight = z.infer<typeof insertOrgHighlightSchema>;
+
+export type IndustryAchievement = typeof industryAchievements.$inferSelect;
+export type InsertIndustryAchievement = z.infer<typeof insertIndustryAchievementSchema>;
+
+export type RepAward = typeof repAwards.$inferSelect;
+export type InsertRepAward = z.infer<typeof insertRepAwardSchema>;
+
+export type FieldGallery = typeof fieldGallery.$inferSelect;
+export type InsertFieldGallery = z.infer<typeof insertFieldGallerySchema>;
+
+export type PartnerCompany = typeof partnerCompanies.$inferSelect;
+export type InsertPartnerCompany = z.infer<typeof insertPartnerCompanySchema>;
+
+export type OrgRecord = typeof orgRecords.$inferSelect;
+export type InsertOrgRecord = z.infer<typeof insertOrgRecordSchema>;

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { MapPin, Calendar, Clock, ChevronLeft, ChevronRight, CheckCircle, FileText, X } from "lucide-react";
+import { MapPin, Calendar, Clock, ChevronLeft, ChevronRight, CheckCircle, FileText, X, Building2 } from "lucide-react";
+import { Link } from "wouter";
 import type { Opportunity } from "@shared/schema";
 import {
   Dialog,
@@ -234,14 +235,30 @@ export default function OpportunityPosterCard({ opportunity, brand }: Opportunit
           </div>
         )}
 
-        {/* Apply Now CTA */}
-        <button 
-          className="w-full px-4 py-3 rounded-md hover:opacity-90 poster-head tracking-wide transition-opacity uppercase text-[#0B0B0C]"
-          style={{ backgroundColor: accentColor }}
-          data-testid={`button-apply-${opportunity.id}`}
-        >
-          APPLY NOW
-        </button>
+        {/* Action Buttons */}
+        <div className="space-y-2">
+          {/* View Company Button */}
+          {opportunity.orgUserId && (
+            <Link href={`/org/${opportunity.orgUserId}`}>
+              <button 
+                className="w-full px-4 py-2.5 rounded-md border border-[#333] hover:border-[#555] text-[#F3F3F3] hover:bg-[#1a1a1a] transition-all flex items-center justify-center gap-2"
+                data-testid={`button-view-company-${opportunity.id}`}
+              >
+                <Building2 className="w-4 h-4" />
+                <span className="poster-head uppercase text-sm tracking-wide">View Company</span>
+              </button>
+            </Link>
+          )}
+          
+          {/* Apply Now CTA */}
+          <button 
+            className="w-full px-4 py-3 rounded-md hover:opacity-90 poster-head tracking-wide transition-opacity uppercase text-[#0B0B0C]"
+            style={{ backgroundColor: accentColor }}
+            data-testid={`button-apply-${opportunity.id}`}
+          >
+            APPLY NOW
+          </button>
+        </div>
       </div>
     </div>
   );

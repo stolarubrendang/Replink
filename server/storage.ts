@@ -1,4 +1,38 @@
-import { type User, type InsertUser, type OrgProfile, type InsertOrgProfile, type RepProfile, type InsertRepProfile, type HeroSlide, type Opportunity, type InsertOpportunity, type Recognition, type OrgHighlight, users, orgProfiles, repProfiles, heroSlides, opportunities, recognitions, orgHighlights } from "@shared/schema";
+import { 
+  type User, 
+  type InsertUser, 
+  type OrgProfile, 
+  type InsertOrgProfile, 
+  type RepProfile, 
+  type InsertRepProfile, 
+  type HeroSlide, 
+  type Opportunity, 
+  type InsertOpportunity, 
+  type Recognition, 
+  type OrgHighlight,
+  type IndustryAchievement,
+  type InsertIndustryAchievement,
+  type RepAward,
+  type InsertRepAward,
+  type FieldGallery,
+  type InsertFieldGallery,
+  type PartnerCompany,
+  type InsertPartnerCompany,
+  type OrgRecord,
+  type InsertOrgRecord,
+  users, 
+  orgProfiles, 
+  repProfiles, 
+  heroSlides, 
+  opportunities, 
+  recognitions, 
+  orgHighlights,
+  industryAchievements,
+  repAwards,
+  fieldGallery,
+  partnerCompanies,
+  orgRecords
+} from "@shared/schema";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
 import { drizzle } from "drizzle-orm/neon-http";
@@ -15,11 +49,41 @@ export interface IStorage {
   // Org profile management
   getOrgProfile(userId: string): Promise<OrgProfile | undefined>;
   createOrgProfile(profile: InsertOrgProfile): Promise<OrgProfile>;
+  updateOrgProfile(userId: string, profile: Partial<InsertOrgProfile>): Promise<OrgProfile>;
   
   // Rep profile management
   getRepProfile(userId: string): Promise<RepProfile | undefined>;
   createRepProfile(profile: InsertRepProfile): Promise<RepProfile>;
   updateRepProfile(userId: string, profile: Partial<InsertRepProfile>): Promise<RepProfile>;
+  
+  // Industry achievements
+  createIndustryAchievement(achievement: InsertIndustryAchievement): Promise<IndustryAchievement>;
+  getIndustryAchievementsByRepProfileId(repProfileId: string): Promise<IndustryAchievement[]>;
+  updateIndustryAchievement(id: string, achievement: Partial<InsertIndustryAchievement>): Promise<IndustryAchievement>;
+  deleteIndustryAchievement(id: string): Promise<void>;
+  
+  // Rep awards
+  createRepAward(award: InsertRepAward): Promise<RepAward>;
+  getRepAwardsByRepProfileId(repProfileId: string): Promise<RepAward[]>;
+  updateRepAward(id: string, award: Partial<InsertRepAward>): Promise<RepAward>;
+  deleteRepAward(id: string): Promise<void>;
+  
+  // Field gallery
+  createFieldGallery(gallery: InsertFieldGallery): Promise<FieldGallery>;
+  getFieldGalleryByRepProfileId(repProfileId: string): Promise<FieldGallery[]>;
+  deleteFieldGallery(id: string): Promise<void>;
+  
+  // Partner companies
+  createPartnerCompany(company: InsertPartnerCompany): Promise<PartnerCompany>;
+  getPartnerCompaniesByOrgProfileId(orgProfileId: string): Promise<PartnerCompany[]>;
+  updatePartnerCompany(id: string, company: Partial<InsertPartnerCompany>): Promise<PartnerCompany>;
+  deletePartnerCompany(id: string): Promise<void>;
+  
+  // Org records
+  createOrgRecord(record: InsertOrgRecord): Promise<OrgRecord>;
+  getOrgRecordsByOrgProfileId(orgProfileId: string): Promise<OrgRecord[]>;
+  updateOrgRecord(id: string, record: Partial<InsertOrgRecord>): Promise<OrgRecord>;
+  deleteOrgRecord(id: string): Promise<void>;
   
   // Data retrieval
   getHeroSlides(): Promise<HeroSlide[]>;
@@ -38,12 +102,22 @@ export class MemStorage implements IStorage {
   private opportunities: Opportunity[];
   private recognitions!: Recognition[];
   private orgHighlights!: OrgHighlight[];
+  private industryAchievements: Map<string, IndustryAchievement>;
+  private repAwards: Map<string, RepAward>;
+  private fieldGalleryItems: Map<string, FieldGallery>;
+  private partnerCompanies: Map<string, PartnerCompany>;
+  private orgRecords: Map<string, OrgRecord>;
 
   constructor() {
     this.users = new Map();
     this.orgProfiles = new Map();
     this.repProfiles = new Map();
     this.opportunities = [];
+    this.industryAchievements = new Map();
+    this.repAwards = new Map();
+    this.fieldGalleryItems = new Map();
+    this.partnerCompanies = new Map();
+    this.orgRecords = new Map();
     this.initializeData();
   }
 
@@ -67,7 +141,15 @@ export class MemStorage implements IStorage {
       userId: testOrgId,
       companyName: "TEST COMPANY",
       logo: "TC",
+      logoUrl: null,
       accentColor: "#FF5F1F",
+      missionStatement: null,
+      totalCommissionsPaid: null,
+      sixFigureEarnersCount: null,
+      fastestTo100K: null,
+      fastestTo100KDays: null,
+      fastestTo100KProofUrl: null,
+      teamCultureImages: null,
     };
     this.orgProfiles.set(testOrgProfileId, testOrgProfile);
 
@@ -121,6 +203,7 @@ export class MemStorage implements IStorage {
         orgUserId: null,
         orgName: "SUNRUN",
         orgLogo: "S",
+        logoUrl: null,
         role: "PHOENIX BLITZ",
         location: { city: "Phoenix", state: "AZ" },
         duration: "3 days",
@@ -131,12 +214,17 @@ export class MemStorage implements IStorage {
         totalSpots: 15,
         description: "Join Sunrun's Phoenix blitz — reps average $2.8k in just 3 days. Flights + hotel covered.",
         accentColor: "#FF5F1F",
+        cultureImages: null,
+        verificationStatus: "none",
+        verificationFiles: null,
+        showVerificationProof: 0,
       },
       {
         id: randomUUID(),
         orgUserId: null,
         orgName: "VIVINT",
         orgLogo: "V",
+        logoUrl: null,
         role: "AUSTIN BLITZ",
         location: { city: "Austin", state: "TX" },
         duration: "5 days",
@@ -147,12 +235,17 @@ export class MemStorage implements IStorage {
         totalSpots: 12,
         description: "Experience Vivint's proven system in Austin's booming market. Full training and warm leads provided.",
         accentColor: "#FF5F1F",
+        cultureImages: null,
+        verificationStatus: "none",
+        verificationFiles: null,
+        showVerificationProof: 0,
       },
       {
         id: randomUUID(),
         orgUserId: null,
         orgName: "ADT",
         orgLogo: "A",
+        logoUrl: null,
         role: "TAMPA BLITZ",
         location: { city: "Tampa", state: "FL" },
         duration: "4 days",
@@ -163,6 +256,10 @@ export class MemStorage implements IStorage {
         totalSpots: 10,
         description: "ADT Tampa expansion needs top performers. Hotel, car, and performance bonuses included.",
         accentColor: "#FF5F1F",
+        cultureImages: null,
+        verificationStatus: "none",
+        verificationFiles: null,
+        showVerificationProof: 0,
       },
     ];
 
@@ -250,7 +347,13 @@ export class MemStorage implements IStorage {
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = randomUUID();
-    const user: User = { ...insertUser, id };
+    const user: User = { 
+      id,
+      username: insertUser.username,
+      passwordHash: insertUser.passwordHash,
+      role: insertUser.role as "rep" | "org",
+      displayName: insertUser.displayName
+    };
     this.users.set(id, user);
     return user;
   }
@@ -271,9 +374,33 @@ export class MemStorage implements IStorage {
 
   async createOrgProfile(insertProfile: InsertOrgProfile): Promise<OrgProfile> {
     const id = randomUUID();
-    const profile: OrgProfile = { ...insertProfile, id };
+    const profile: OrgProfile = { 
+      id,
+      userId: insertProfile.userId,
+      companyName: insertProfile.companyName,
+      logo: insertProfile.logo ?? null,
+      logoUrl: insertProfile.logoUrl ?? null,
+      accentColor: insertProfile.accentColor ?? "#28D1B4",
+      missionStatement: insertProfile.missionStatement ?? null,
+      totalCommissionsPaid: insertProfile.totalCommissionsPaid ?? null,
+      sixFigureEarnersCount: insertProfile.sixFigureEarnersCount ?? null,
+      fastestTo100K: insertProfile.fastestTo100K ?? null,
+      fastestTo100KDays: insertProfile.fastestTo100KDays ?? null,
+      fastestTo100KProofUrl: insertProfile.fastestTo100KProofUrl ?? null,
+      teamCultureImages: insertProfile.teamCultureImages ?? null,
+    };
     this.orgProfiles.set(id, profile);
     return profile;
+  }
+
+  async updateOrgProfile(userId: string, updates: Partial<InsertOrgProfile>): Promise<OrgProfile> {
+    const existingProfile = await this.getOrgProfile(userId);
+    if (!existingProfile) {
+      throw new Error("Org profile not found");
+    }
+    const updatedProfile: OrgProfile = { ...existingProfile, ...updates };
+    this.orgProfiles.set(existingProfile.id, updatedProfile);
+    return updatedProfile;
   }
 
   async getRepProfile(userId: string): Promise<RepProfile | undefined> {
@@ -285,16 +412,23 @@ export class MemStorage implements IStorage {
   async createRepProfile(insertProfile: InsertRepProfile): Promise<RepProfile> {
     const id = randomUUID();
     const profile: RepProfile = { 
-      ...insertProfile, 
       id,
-      photoUrl: insertProfile.photoUrl || null,
-      videoUrl: insertProfile.videoUrl || null,
-      yearsExperience: insertProfile.yearsExperience || null,
-      accomplishments: insertProfile.accomplishments || null,
-      industries: insertProfile.industries || null,
-      preferredLocations: insertProfile.preferredLocations || null,
-      culturePreferences: insertProfile.culturePreferences || null,
-      compensationPreferences: insertProfile.compensationPreferences || null,
+      userId: insertProfile.userId,
+      photoUrl: insertProfile.photoUrl ?? null,
+      videoUrl: insertProfile.videoUrl ?? null,
+      introVideoUrl: insertProfile.introVideoUrl ?? null,
+      yearsExperience: insertProfile.yearsExperience ?? null,
+      totalEarnings: insertProfile.totalEarnings ?? null,
+      doorsKnocked: insertProfile.doorsKnocked ?? null,
+      closeRate: insertProfile.closeRate ?? null,
+      awardsCount: insertProfile.awardsCount ?? 0,
+      isPublic: insertProfile.isPublic ?? 1,
+      accomplishments: insertProfile.accomplishments ?? null,
+      industries: insertProfile.industries ?? null,
+      preferredLocations: (insertProfile.preferredLocations ?? null) as { city: string; state: string; }[] | null,
+      culturePreferences: (insertProfile.culturePreferences ?? null) as { managementStyle?: string[]; teamSize?: string; trainingImportance?: string; scheduleFlexibility?: string; } | null,
+      compensationPreferences: (insertProfile.compensationPreferences ?? null) as { minWeeklyEarnings?: number; preferredStructure?: string[]; } | null,
+      onboardingCompleted: insertProfile.onboardingCompleted ?? 0,
     };
     this.repProfiles.set(id, profile);
     return profile;
@@ -305,7 +439,13 @@ export class MemStorage implements IStorage {
     if (!existingProfile) {
       throw new Error("Rep profile not found");
     }
-    const updatedProfile: RepProfile = { ...existingProfile, ...updates };
+    const updatedProfile: RepProfile = { 
+      ...existingProfile, 
+      ...updates,
+      preferredLocations: (updates.preferredLocations !== undefined ? updates.preferredLocations : existingProfile.preferredLocations) as { city: string; state: string; }[] | null,
+      culturePreferences: (updates.culturePreferences !== undefined ? updates.culturePreferences : existingProfile.culturePreferences) as { managementStyle?: string[]; teamSize?: string; trainingImportance?: string; scheduleFlexibility?: string; } | null,
+      compensationPreferences: (updates.compensationPreferences !== undefined ? updates.compensationPreferences : existingProfile.compensationPreferences) as { minWeeklyEarnings?: number; preferredStructure?: string[]; } | null,
+    };
     this.repProfiles.set(existingProfile.id, updatedProfile);
     return updatedProfile;
   }
@@ -324,7 +464,27 @@ export class MemStorage implements IStorage {
 
   async createOpportunity(insertOpportunity: InsertOpportunity): Promise<Opportunity> {
     const id = randomUUID();
-    const opportunity: Opportunity = { ...insertOpportunity, id };
+    const opportunity: Opportunity = { 
+      id,
+      orgUserId: insertOpportunity.orgUserId ?? null,
+      orgName: insertOpportunity.orgName,
+      orgLogo: insertOpportunity.orgLogo,
+      logoUrl: insertOpportunity.logoUrl ?? null,
+      role: insertOpportunity.role,
+      location: insertOpportunity.location,
+      duration: insertOpportunity.duration,
+      avgEarnings: insertOpportunity.avgEarnings,
+      benefits: insertOpportunity.benefits as string[],
+      compPlan: insertOpportunity.compPlan,
+      availableSpots: insertOpportunity.availableSpots,
+      totalSpots: insertOpportunity.totalSpots,
+      description: insertOpportunity.description,
+      accentColor: insertOpportunity.accentColor,
+      cultureImages: insertOpportunity.cultureImages ?? null,
+      verificationStatus: insertOpportunity.verificationStatus ?? "none",
+      verificationFiles: insertOpportunity.verificationFiles ?? null,
+      showVerificationProof: insertOpportunity.showVerificationProof ?? 0,
+    };
     this.opportunities.push(opportunity);
     return opportunity;
   }
@@ -335,6 +495,169 @@ export class MemStorage implements IStorage {
 
   async getOrgHighlights(): Promise<OrgHighlight[]> {
     return [...this.orgHighlights];
+  }
+
+  async createIndustryAchievement(insertAchievement: InsertIndustryAchievement): Promise<IndustryAchievement> {
+    const id = randomUUID();
+    const achievement: IndustryAchievement = { 
+      id,
+      repProfileId: insertAchievement.repProfileId,
+      industry: insertAchievement.industry,
+      earnings: insertAchievement.earnings,
+      year: insertAchievement.year,
+      achievement: insertAchievement.achievement ?? null,
+      proofUrl: insertAchievement.proofUrl ?? null,
+      verified: insertAchievement.verified ?? 0,
+    };
+    this.industryAchievements.set(id, achievement);
+    return achievement;
+  }
+
+  async getIndustryAchievementsByRepProfileId(repProfileId: string): Promise<IndustryAchievement[]> {
+    return Array.from(this.industryAchievements.values()).filter(
+      (achievement) => achievement.repProfileId === repProfileId
+    );
+  }
+
+  async updateIndustryAchievement(id: string, updates: Partial<InsertIndustryAchievement>): Promise<IndustryAchievement> {
+    const existing = this.industryAchievements.get(id);
+    if (!existing) {
+      throw new Error("Industry achievement not found");
+    }
+    const updated: IndustryAchievement = { ...existing, ...updates };
+    this.industryAchievements.set(id, updated);
+    return updated;
+  }
+
+  async deleteIndustryAchievement(id: string): Promise<void> {
+    this.industryAchievements.delete(id);
+  }
+
+  async createRepAward(insertAward: InsertRepAward): Promise<RepAward> {
+    const id = randomUUID();
+    const award: RepAward = { 
+      id,
+      repProfileId: insertAward.repProfileId,
+      awardType: insertAward.awardType,
+      year: insertAward.year,
+      proofUrl: insertAward.proofUrl ?? null,
+      verified: insertAward.verified ?? 0,
+    };
+    this.repAwards.set(id, award);
+    return award;
+  }
+
+  async getRepAwardsByRepProfileId(repProfileId: string): Promise<RepAward[]> {
+    return Array.from(this.repAwards.values()).filter(
+      (award) => award.repProfileId === repProfileId
+    );
+  }
+
+  async updateRepAward(id: string, updates: Partial<InsertRepAward>): Promise<RepAward> {
+    const existing = this.repAwards.get(id);
+    if (!existing) {
+      throw new Error("Rep award not found");
+    }
+    const updated: RepAward = { ...existing, ...updates };
+    this.repAwards.set(id, updated);
+    return updated;
+  }
+
+  async deleteRepAward(id: string): Promise<void> {
+    this.repAwards.delete(id);
+  }
+
+  async createFieldGallery(insertGallery: InsertFieldGallery): Promise<FieldGallery> {
+    const id = randomUUID();
+    const gallery: FieldGallery = { 
+      id,
+      repProfileId: insertGallery.repProfileId,
+      photoUrl: insertGallery.photoUrl,
+      caption: insertGallery.caption ?? null,
+    };
+    this.fieldGalleryItems.set(id, gallery);
+    return gallery;
+  }
+
+  async getFieldGalleryByRepProfileId(repProfileId: string): Promise<FieldGallery[]> {
+    return Array.from(this.fieldGalleryItems.values()).filter(
+      (item) => item.repProfileId === repProfileId
+    );
+  }
+
+  async deleteFieldGallery(id: string): Promise<void> {
+    this.fieldGalleryItems.delete(id);
+  }
+
+  async createPartnerCompany(insertCompany: InsertPartnerCompany): Promise<PartnerCompany> {
+    const id = randomUUID();
+    const company: PartnerCompany = { 
+      id,
+      orgProfileId: insertCompany.orgProfileId,
+      companyName: insertCompany.companyName,
+      logoUrl: insertCompany.logoUrl ?? null,
+      totalPaid: insertCompany.totalPaid ?? null,
+      repCount: insertCompany.repCount ?? null,
+      proofUrl: insertCompany.proofUrl ?? null,
+      verified: insertCompany.verified ?? 0,
+    };
+    this.partnerCompanies.set(id, company);
+    return company;
+  }
+
+  async getPartnerCompaniesByOrgProfileId(orgProfileId: string): Promise<PartnerCompany[]> {
+    return Array.from(this.partnerCompanies.values()).filter(
+      (company) => company.orgProfileId === orgProfileId
+    );
+  }
+
+  async updatePartnerCompany(id: string, updates: Partial<InsertPartnerCompany>): Promise<PartnerCompany> {
+    const existing = this.partnerCompanies.get(id);
+    if (!existing) {
+      throw new Error("Partner company not found");
+    }
+    const updated: PartnerCompany = { ...existing, ...updates };
+    this.partnerCompanies.set(id, updated);
+    return updated;
+  }
+
+  async deletePartnerCompany(id: string): Promise<void> {
+    this.partnerCompanies.delete(id);
+  }
+
+  async createOrgRecord(insertRecord: InsertOrgRecord): Promise<OrgRecord> {
+    const id = randomUUID();
+    const record: OrgRecord = { 
+      id,
+      orgProfileId: insertRecord.orgProfileId,
+      recordType: insertRecord.recordType,
+      recordValue: insertRecord.recordValue,
+      holderName: insertRecord.holderName ?? null,
+      proofUrl: insertRecord.proofUrl ?? null,
+      verified: insertRecord.verified ?? 0,
+    };
+    this.orgRecords.set(id, record);
+    return record;
+  }
+
+  async getOrgRecordsByOrgProfileId(orgProfileId: string): Promise<OrgRecord[]> {
+    return Array.from(this.orgRecords.values()).filter(
+      (record) => record.orgProfileId === orgProfileId
+    );
+  }
+
+  async updateOrgRecord(id: string, updates: Partial<InsertOrgRecord>): Promise<OrgRecord> {
+    const existing = this.orgRecords.get(id);
+    if (!existing) {
+      throw new Error("Org record not found");
+    }
+    const updated: OrgRecord = { ...existing, ...updates };
+    this.orgRecords.set(id, updated);
+    return updated;
+  }
+
+  async deleteOrgRecord(id: string): Promise<void> {
+    this.orgRecords.delete(id);
   }
 }
 
@@ -362,7 +685,7 @@ export class DbStorage implements IStorage {
         await db.insert(users).values({
           username: "testorg",
           passwordHash: testOrgPasswordHash,
-          role: "org",
+          role: "org" as "org",
           displayName: "Test Organization",
         });
         
@@ -384,7 +707,12 @@ export class DbStorage implements IStorage {
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const result = await db.insert(users).values(insertUser).returning();
+    const result = await db.insert(users).values({
+      username: insertUser.username,
+      passwordHash: insertUser.passwordHash,
+      role: insertUser.role as "rep" | "org",
+      displayName: insertUser.displayName,
+    }).returning();
     return result[0];
   }
 
@@ -406,13 +734,28 @@ export class DbStorage implements IStorage {
     return result[0];
   }
 
+  async updateOrgProfile(userId: string, updates: Partial<InsertOrgProfile>): Promise<OrgProfile> {
+    const existingProfile = await this.getOrgProfile(userId);
+    if (!existingProfile) {
+      throw new Error("Org profile not found");
+    }
+    
+    const result = await db
+      .update(orgProfiles)
+      .set(updates)
+      .where(eq(orgProfiles.userId, userId))
+      .returning();
+    
+    return result[0];
+  }
+
   async getRepProfile(userId: string): Promise<RepProfile | undefined> {
     const result = await db.select().from(repProfiles).where(eq(repProfiles.userId, userId)).limit(1);
     return result[0];
   }
 
   async createRepProfile(insertProfile: InsertRepProfile): Promise<RepProfile> {
-    const result = await db.insert(repProfiles).values(insertProfile).returning();
+    const result = await db.insert(repProfiles).values(insertProfile as any).returning();
     return result[0];
   }
 
@@ -422,9 +765,16 @@ export class DbStorage implements IStorage {
       throw new Error("Rep profile not found");
     }
     
+    const cleanUpdates: any = {};
+    for (const key in updates) {
+      if (updates[key as keyof InsertRepProfile] !== undefined) {
+        cleanUpdates[key] = updates[key as keyof InsertRepProfile];
+      }
+    }
+    
     const result = await db
       .update(repProfiles)
-      .set(updates)
+      .set(cleanUpdates)
       .where(eq(repProfiles.userId, userId))
       .returning();
     
@@ -449,7 +799,7 @@ export class DbStorage implements IStorage {
   }
 
   async createOpportunity(insertOpportunity: InsertOpportunity): Promise<Opportunity> {
-    const result = await db.insert(opportunities).values(insertOpportunity).returning();
+    const result = await db.insert(opportunities).values(insertOpportunity as any).returning();
     return result[0];
   }
 
@@ -461,6 +811,128 @@ export class DbStorage implements IStorage {
   async getOrgHighlights(): Promise<OrgHighlight[]> {
     // Use seed data for now since org highlights are static
     return this.seedData.getOrgHighlights();
+  }
+
+  async createIndustryAchievement(insertAchievement: InsertIndustryAchievement): Promise<IndustryAchievement> {
+    const result = await db.insert(industryAchievements).values(insertAchievement).returning();
+    return result[0];
+  }
+
+  async getIndustryAchievementsByRepProfileId(repProfileId: string): Promise<IndustryAchievement[]> {
+    const result = await db.select().from(industryAchievements).where(eq(industryAchievements.repProfileId, repProfileId));
+    return result;
+  }
+
+  async updateIndustryAchievement(id: string, updates: Partial<InsertIndustryAchievement>): Promise<IndustryAchievement> {
+    const result = await db
+      .update(industryAchievements)
+      .set(updates)
+      .where(eq(industryAchievements.id, id))
+      .returning();
+    
+    if (!result[0]) {
+      throw new Error("Industry achievement not found");
+    }
+    return result[0];
+  }
+
+  async deleteIndustryAchievement(id: string): Promise<void> {
+    await db.delete(industryAchievements).where(eq(industryAchievements.id, id));
+  }
+
+  async createRepAward(insertAward: InsertRepAward): Promise<RepAward> {
+    const result = await db.insert(repAwards).values(insertAward).returning();
+    return result[0];
+  }
+
+  async getRepAwardsByRepProfileId(repProfileId: string): Promise<RepAward[]> {
+    const result = await db.select().from(repAwards).where(eq(repAwards.repProfileId, repProfileId));
+    return result;
+  }
+
+  async updateRepAward(id: string, updates: Partial<InsertRepAward>): Promise<RepAward> {
+    const result = await db
+      .update(repAwards)
+      .set(updates)
+      .where(eq(repAwards.id, id))
+      .returning();
+    
+    if (!result[0]) {
+      throw new Error("Rep award not found");
+    }
+    return result[0];
+  }
+
+  async deleteRepAward(id: string): Promise<void> {
+    await db.delete(repAwards).where(eq(repAwards.id, id));
+  }
+
+  async createFieldGallery(insertGallery: InsertFieldGallery): Promise<FieldGallery> {
+    const result = await db.insert(fieldGallery).values(insertGallery).returning();
+    return result[0];
+  }
+
+  async getFieldGalleryByRepProfileId(repProfileId: string): Promise<FieldGallery[]> {
+    const result = await db.select().from(fieldGallery).where(eq(fieldGallery.repProfileId, repProfileId));
+    return result;
+  }
+
+  async deleteFieldGallery(id: string): Promise<void> {
+    await db.delete(fieldGallery).where(eq(fieldGallery.id, id));
+  }
+
+  async createPartnerCompany(insertCompany: InsertPartnerCompany): Promise<PartnerCompany> {
+    const result = await db.insert(partnerCompanies).values(insertCompany).returning();
+    return result[0];
+  }
+
+  async getPartnerCompaniesByOrgProfileId(orgProfileId: string): Promise<PartnerCompany[]> {
+    const result = await db.select().from(partnerCompanies).where(eq(partnerCompanies.orgProfileId, orgProfileId));
+    return result;
+  }
+
+  async updatePartnerCompany(id: string, updates: Partial<InsertPartnerCompany>): Promise<PartnerCompany> {
+    const result = await db
+      .update(partnerCompanies)
+      .set(updates)
+      .where(eq(partnerCompanies.id, id))
+      .returning();
+    
+    if (!result[0]) {
+      throw new Error("Partner company not found");
+    }
+    return result[0];
+  }
+
+  async deletePartnerCompany(id: string): Promise<void> {
+    await db.delete(partnerCompanies).where(eq(partnerCompanies.id, id));
+  }
+
+  async createOrgRecord(insertRecord: InsertOrgRecord): Promise<OrgRecord> {
+    const result = await db.insert(orgRecords).values(insertRecord).returning();
+    return result[0];
+  }
+
+  async getOrgRecordsByOrgProfileId(orgProfileId: string): Promise<OrgRecord[]> {
+    const result = await db.select().from(orgRecords).where(eq(orgRecords.orgProfileId, orgProfileId));
+    return result;
+  }
+
+  async updateOrgRecord(id: string, updates: Partial<InsertOrgRecord>): Promise<OrgRecord> {
+    const result = await db
+      .update(orgRecords)
+      .set(updates)
+      .where(eq(orgRecords.id, id))
+      .returning();
+    
+    if (!result[0]) {
+      throw new Error("Org record not found");
+    }
+    return result[0];
+  }
+
+  async deleteOrgRecord(id: string): Promise<void> {
+    await db.delete(orgRecords).where(eq(orgRecords.id, id));
   }
 }
 
