@@ -54,9 +54,17 @@ export default function OpportunitiesSection() {
               <div className="p-6 space-y-6">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-3">
-                    <div className={`w-12 h-12 ${getOrgBgColor(opportunity.orgName)} rounded-lg flex items-center justify-center poster-head text-xl text-black`}>
-                      {opportunity.orgLogo}
-                    </div>
+                    {opportunity.logoUrl ? (
+                      <img 
+                        src={opportunity.logoUrl} 
+                        alt={opportunity.orgName}
+                        className="w-12 h-12 rounded-lg object-cover"
+                      />
+                    ) : (
+                      <div className={`w-12 h-12 ${getOrgBgColor(opportunity.orgName)} rounded-lg flex items-center justify-center poster-head text-xl text-black`}>
+                        {opportunity.orgLogo}
+                      </div>
+                    )}
                     <div>
                       <h3 className="poster-head text-xl text-[#F3F3F3] uppercase">{opportunity.orgName}</h3>
                       <p className="text-[#9ca3af] text-sm">{opportunity.role}</p>
