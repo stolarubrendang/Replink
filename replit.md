@@ -25,6 +25,25 @@ RepLink is a modern web application designed to connect top sales representative
 - Hero carousel features 4 top performers rotating every 5 seconds
 - All images imported via Vite asset system for optimized loading
 
+### Opportunity File Uploads & Visual Features (November 2025)
+- **Logo Upload**: Organizations can upload custom logos that display on opportunity cards
+- **Culture Photo Carousel**: Multi-image upload system (up to 5 photos) showcasing team culture through:
+  - Team huddles and events
+  - Office trips and celebrations
+  - Day-to-day workplace atmosphere
+  - Interactive carousel with navigation arrows and progress dots
+- **Verified Earnings Badge System**:
+  - Organizations upload payout proof (screenshots/PDFs) for verification
+  - Badge displays "Under Review" (orange) during admin review period
+  - Verified badge (green) appears after approval with optional proof viewing
+  - Privacy controls allow orgs to show/hide verification files from public view
+  - Click-to-view dialog displays proof images for transparency
+- **File Upload Infrastructure**:
+  - Replit Object Storage integration for persistent cloud storage
+  - Multer-based upload endpoints with folder organization (logos/, culture/, verification/)
+  - Upload helper functions with error handling and loading states
+  - Seamless integration with opportunity creation workflow
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
