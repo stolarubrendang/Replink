@@ -1,4 +1,5 @@
-import { MapPin, Calendar, Clock } from "lucide-react";
+import { useState, useEffect } from "react";
+import { MapPin, Calendar, Clock, ChevronLeft, ChevronRight, CheckCircle } from "lucide-react";
 import type { Opportunity } from "@shared/schema";
 
 interface OpportunityPosterCardProps {
@@ -7,6 +8,7 @@ interface OpportunityPosterCardProps {
 }
 
 export default function OpportunityPosterCard({ opportunity, brand }: OpportunityPosterCardProps) {
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const availabilityPercentage = (opportunity.availableSpots / opportunity.totalSpots) * 100;
   const isFillingFast = availabilityPercentage < 25;
 
@@ -19,6 +21,18 @@ export default function OpportunityPosterCard({ opportunity, brand }: Opportunit
     ? opportunity.location 
     : `${opportunity.location.city}, ${opportunity.location.state}`;
 
+  const cultureImages = opportunity.cultureImages || [];
+  const hasVerification = opportunity.verificationStatus && opportunity.verificationStatus !== "none";
+  const isVerified = opportunity.verificationStatus === "approved";
+
+  const nextImage = () => {
+    setCurrentImageIndex((prev) => (prev + 1) % cultureImages.length);
+  };
+
+  const prevImage = () => {
+    setCurrentImageIndex((prev) => (prev - 1 + cultureImages.length) % cultureImages.length);
+  };
+
   return (
     <div 
       className="relative bg-[#1a1a1a] border border-[#333] rounded-xl overflow-hidden group cursor-pointer hover:-translate-y-1 hover:shadow-xl transition-all duration-300"
@@ -29,14 +43,43 @@ export default function OpportunityPosterCard({ opportunity, brand }: Opportunit
       
       <div className="relative p-6 space-y-4">
         {/* Org Logo + Name */}
-        <div className="flex items-center space-x-3">
-          <div 
-            className="w-10 h-10 rounded-lg flex items-center justify-center poster-head text-lg text-[#0B0B0C]"
-            style={{ backgroundColor: primaryColor }}
-          >
-            {brand?.logo || opportunity.orgLogo}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            {opportunity.logoUrl ? (
+              <img 
+                src={opportunity.logoUrl} 
+                alt={opportunity.orgName}
+                className="w-10 h-10 rounded-lg object-cover"
+              />
+            ) : (
+              <div 
+                className="w-10 h-10 rounded-lg flex items-center justify-center poster-head text-lg text-[#0B0B0C]"
+                style={{ backgroundColor: primaryColor }}
+              >
+                {brand?.logo || opportunity.orgLogo}
+              </div>
+            )}
+            <h3 className="poster-head text-lg text-[#F3F3F3] uppercase">{opportunity.orgName}</h3>
           </div>
-          <h3 className="poster-head text-lg text-[#F3F3F3] uppercase">{opportunity.orgName}</h3>
+          {hasVerification && (
+            <div className="flex items-center gap-1 px-2 py-1 rounded text-xs border" style={{
+              backgroundColor: isVerified ? `${accentColor}20` : '#FFA50020',
+              borderColor: isVerified ? accentColor : '#FFA500',
+              color: isVerified ? accentColor : '#FFA500'
+            }}>
+              {isVerified ? (
+                <>
+                  <CheckCircle className="w-3 h-3" />
+                  <span>Verified</span>
+                </>
+              ) : (
+                <>
+                  <Clock className="w-3 h-3" />
+                  <span>Under Review</span>
+                </>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Role Title */}
@@ -106,6 +149,50 @@ export default function OpportunityPosterCard({ opportunity, brand }: Opportunit
         <p className="text-[#F3F3F3] text-sm leading-relaxed" data-testid={`description-${opportunity.id}`}>
           {opportunity.description}
         </p>
+
+        {/* Culture Photos Carousel */}
+        {cultureImages.length > 0 && (
+          <div className="relative -mx-6 px-6 py-4 bg-[#0B0B0C]/50">
+            <h4 className="poster-head text-xs uppercase tracking-wide text-[#9ca3af] mb-3">Team Culture</h4>
+            <div className="relative group/carousel">
+              <div className="aspect-video rounded-lg overflow-hidden">
+                <img 
+                  src={cultureImages[currentImageIndex]} 
+                  alt={`Team culture ${currentImageIndex + 1}`}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              {cultureImages.length > 1 && (
+                <>
+                  <button
+                    onClick={prevImage}
+                    className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover/carousel:opacity-100 transition-opacity hover:bg-black/80"
+                    aria-label="Previous image"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  <button
+                    onClick={nextImage}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover/carousel:opacity-100 transition-opacity hover:bg-black/80"
+                    aria-label="Next image"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+                  <div className="flex justify-center gap-1 mt-2">
+                    {cultureImages.map((_, index) => (
+                      <div
+                        key={index}
+                        className={`w-1.5 h-1.5 rounded-full transition-colors ${
+                          index === currentImageIndex ? 'bg-[#28D1B4]' : 'bg-[#333]'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Apply Now CTA */}
         <button 
