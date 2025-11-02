@@ -91,7 +91,7 @@ export class ObjectStorageService {
 
       const stream = file.createReadStream();
 
-      stream.on("error", (err) => {
+      stream.on("error", (err: Error) => {
         console.error("Stream error:", err);
         if (!res.headersSent) {
           res.status(500).json({ error: "Error streaming file" });
@@ -129,7 +129,7 @@ export class ObjectStorageService {
     });
   }
 
-  async uploadFile(file: Express.Multer.File, folder: string = "uploads"): Promise<string> {
+  async uploadFile(file: any, folder: string = "uploads"): Promise<string> {
     const privateObjectDir = this.getPrivateObjectDir();
     const fileName = `${randomUUID()}-${file.originalname}`;
     const fullPath = `${privateObjectDir}/${folder}/${fileName}`;
@@ -145,7 +145,7 @@ export class ObjectStorageService {
     });
 
     return new Promise((resolve, reject) => {
-      blobStream.on("error", (err) => {
+      blobStream.on("error", (err: Error) => {
         reject(err);
       });
 

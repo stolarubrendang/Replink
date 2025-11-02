@@ -2,9 +2,13 @@ import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import passport from "passport";
 import bcrypt from "bcryptjs";
+import multer from "multer";
 import { storage } from "./storage";
+import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { insertUserSchema, insertOrgProfileSchema, insertOpportunitySchema, type User } from "@shared/schema";
 import { z } from "zod";
+
+const upload = multer({ storage: multer.memoryStorage() });
 
 // Middleware to check if user is authenticated
 function requireAuth(req: Request, res: Response, next: NextFunction) {
@@ -185,6 +189,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // File upload endpoint
+  app.post("/api/upload", requireAuth, upload.single("file"), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      const folder = req.body.folder || "uploads";
+      const objectStorage = new ObjectStorageService();
+      const fileUrl = await objectStorage.uploadFile(req.file, folder);
+      
+      res.json({ url: fileUrl });
+    } catch (error) {
+      console.error("Upload error:", error);
+      res.status(500).json({ message: "Failed to upload file" });
+    }
+  });
+
+  // File serving endpoint
+  app.get("/objects/:objectPath(*)", async (req, res) => {
+    const objectStorage = new ObjectStorageService();
+    try {
+      const objectFile = await objectStorage.getObjectEntityFile(req.path);
+      objectStorage.downloadObject(objectFile, res);
+    } catch (error) {
+      console.error("Error downloading object:", error);
+      if (error instanceof ObjectNotFoundError) {
+        return res.sendStatus(404);
+      }
+      return res.sendStatus(500);
+    }
+  });
+
   app.post("/api/opportunities", requireOrg, async (req, res) => {
     try {
       const user = req.user as User;
@@ -203,6 +240,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       const opportunity = await storage.createOpportunity(opportunityData);
+      
+      // Send verification email if verification files were uploaded
+      if (opportunityData.verificationFiles && opportunityData.verificationFiles.length > 0) {
+        // Email will be sent here once integration is set up
+        console.log("Verification files submitted for opportunity:", opportunity.id);
+      }
+      
       res.json(opportunity);
     } catch (error) {
       if (error instanceof z.ZodError) {
