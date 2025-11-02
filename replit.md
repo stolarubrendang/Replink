@@ -26,7 +26,7 @@ RepLink is a modern web application designed to connect top sales representative
 - All images imported via Vite asset system for optimized loading
 
 ### Opportunity File Uploads & Visual Features (November 2025)
-- **Logo Upload**: Organizations can upload custom logos that display on opportunity cards
+- **Logo Upload**: Organizations can upload custom logos that display on opportunity cards (homepage & opportunities page)
 - **Culture Photo Carousel**: Multi-image upload system (up to 5 photos) showcasing team culture through:
   - Team huddles and events
   - Office trips and celebrations
@@ -38,11 +38,55 @@ RepLink is a modern web application designed to connect top sales representative
   - Verified badge (green) appears after approval with optional proof viewing
   - Privacy controls allow orgs to show/hide verification files from public view
   - Click-to-view dialog displays proof images for transparency
+  - **TODO**: Email notifications to giavonnibusiness@gmail.com when verification files are uploaded (needs Resend/SendGrid API key setup)
 - **File Upload Infrastructure**:
   - Replit Object Storage integration for persistent cloud storage
   - Multer-based upload endpoints with folder organization (logos/, culture/, verification/)
   - Upload helper functions with error handling and loading states
   - Seamless integration with opportunity creation workflow
+
+## RepLink Platform Vision - 4 Phases
+
+### Phase 1: Discovery & Opportunity Matching (Current)
+**Goal**: Replace Instagram/LinkedIn as the go-to platform for D2D sales discovery
+- ✅ Homepage hero carousel showcasing top performers (Golden Door winners, top sellers)
+- ✅ Recognition gallery with real community achievement photos (14+ posters)
+- ✅ Opportunity listings with poster-style cards showing:
+  - Weekly earnings, location, duration, expenses covered
+  - Team culture photo carousels (huddles, events, office life)
+  - Verified earnings badges for transparency
+  - Organization logos and branding
+- ✅ Organization opportunity creation with rich media uploads
+- 🚧 AI-powered opportunity matching based on rep preferences (culture fit, pay range, location)
+
+### Phase 2: Rep Profiles & Networking
+**Goal**: Enable reps to showcase achievements and build professional networks
+- Rep profile creation with:
+  - Career stats (total earnings, top achievements, years in D2D)
+  - Achievement badges and recognition uploads
+  - Video introductions (60-second pitch about sales style/personality)
+  - Preferred territories and compensation models
+- Rep-to-rep networking and mentorship connections
+- Organization following/saved opportunities
+- Personal brand building tools
+
+### Phase 3: Real-Time Communication & Applications
+**Goal**: Streamline the application and recruitment process
+- In-app messaging between reps and organizations
+- Application tracking dashboard for reps
+- Organization applicant management system
+- Interview scheduling integration
+- Automated application status updates
+- Rep verification system (background checks, references)
+
+### Phase 4: Community & Gamification
+**Goal**: Build engaged D2D sales community with retention tools
+- Leaderboards (weekly/monthly earnings, door knocks, close rates)
+- Achievement unlocks and virtual rewards
+- Sales challenges and competitions
+- Community forums and discussion boards
+- Training resources and best practice sharing
+- Referral rewards for bringing quality reps/orgs to platform
 
 ## User Preferences
 
