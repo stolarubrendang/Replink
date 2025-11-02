@@ -60,6 +60,7 @@ export const opportunities = pgTable("opportunities", {
   orgUserId: varchar("org_user_id").references(() => users.id),
   orgName: text("org_name").notNull(),
   orgLogo: text("org_logo").notNull(),
+  logoUrl: text("logo_url"),
   role: text("role").notNull(),
   location: jsonb("location").$type<{city: string; state: string}>().notNull(),
   duration: text("duration").notNull(),
@@ -70,6 +71,10 @@ export const opportunities = pgTable("opportunities", {
   totalSpots: integer("total_spots").notNull(),
   description: text("description").notNull(),
   accentColor: text("accent_color").notNull(),
+  cultureImages: text("culture_images").array(),
+  verificationStatus: text("verification_status").notNull().default("none"),
+  verificationFiles: text("verification_files").array(),
+  showVerificationProof: integer("show_verification_proof").notNull().default(0),
 });
 
 export const recognitions = pgTable("recognitions", {
