@@ -1,6 +1,14 @@
 import { useState, useEffect } from "react";
-import { MapPin, Calendar, Clock, ChevronLeft, ChevronRight, CheckCircle } from "lucide-react";
+import { MapPin, Calendar, Clock, ChevronLeft, ChevronRight, CheckCircle, FileText, X } from "lucide-react";
 import type { Opportunity } from "@shared/schema";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 interface OpportunityPosterCardProps {
   opportunity: Opportunity;
@@ -9,6 +17,7 @@ interface OpportunityPosterCardProps {
 
 export default function OpportunityPosterCard({ opportunity, brand }: OpportunityPosterCardProps) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [showProofDialog, setShowProofDialog] = useState(false);
   const availabilityPercentage = (opportunity.availableSpots / opportunity.totalSpots) * 100;
   const isFillingFast = availabilityPercentage < 25;
 
@@ -24,6 +33,7 @@ export default function OpportunityPosterCard({ opportunity, brand }: Opportunit
   const cultureImages = opportunity.cultureImages || [];
   const hasVerification = opportunity.verificationStatus && opportunity.verificationStatus !== "none";
   const isVerified = opportunity.verificationStatus === "approved";
+  const canViewProof = isVerified && opportunity.showVerificationProof && opportunity.verificationFiles && opportunity.verificationFiles.length > 0;
 
   const nextImage = () => {
     setCurrentImageIndex((prev) => (prev + 1) % cultureImages.length);
@@ -62,23 +72,53 @@ export default function OpportunityPosterCard({ opportunity, brand }: Opportunit
             <h3 className="poster-head text-lg text-[#F3F3F3] uppercase">{opportunity.orgName}</h3>
           </div>
           {hasVerification && (
-            <div className="flex items-center gap-1 px-2 py-1 rounded text-xs border" style={{
-              backgroundColor: isVerified ? `${accentColor}20` : '#FFA50020',
-              borderColor: isVerified ? accentColor : '#FFA500',
-              color: isVerified ? accentColor : '#FFA500'
-            }}>
-              {isVerified ? (
-                <>
-                  <CheckCircle className="w-3 h-3" />
-                  <span>Verified</span>
-                </>
-              ) : (
-                <>
-                  <Clock className="w-3 h-3" />
-                  <span>Under Review</span>
-                </>
+            <Dialog open={showProofDialog} onOpenChange={setShowProofDialog}>
+              <DialogTrigger asChild>
+                <button 
+                  className="flex items-center gap-1 px-2 py-1 rounded text-xs border transition-opacity hover:opacity-80"
+                  style={{
+                    backgroundColor: isVerified ? `${accentColor}20` : '#FFA50020',
+                    borderColor: isVerified ? accentColor : '#FFA500',
+                    color: isVerified ? accentColor : '#FFA500'
+                  }}
+                  disabled={!canViewProof}
+                >
+                  {isVerified ? (
+                    <>
+                      <CheckCircle className="w-3 h-3" />
+                      <span>Verified</span>
+                      {canViewProof && <FileText className="w-3 h-3 ml-1" />}
+                    </>
+                  ) : (
+                    <>
+                      <Clock className="w-3 h-3" />
+                      <span>Under Review</span>
+                    </>
+                  )}
+                </button>
+              </DialogTrigger>
+              {canViewProof && (
+                <DialogContent className="bg-[#1a1a1a] border-[#333] text-[#F3F3F3]">
+                  <DialogHeader>
+                    <DialogTitle className="poster-head text-xl">Earnings Verification Proof</DialogTitle>
+                    <DialogDescription className="text-[#9ca3af]">
+                      This organization has been verified by RepLink. View their submitted payout screenshots below.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-3 max-h-[60vh] overflow-y-auto">
+                    {opportunity.verificationFiles?.map((file, index) => (
+                      <div key={index} className="rounded-lg overflow-hidden border border-[#333]">
+                        <img 
+                          src={file} 
+                          alt={`Verification proof ${index + 1}`}
+                          className="w-full h-auto"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </DialogContent>
               )}
-            </div>
+            </Dialog>
           )}
         </div>
 
