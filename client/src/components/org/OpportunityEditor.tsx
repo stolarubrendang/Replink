@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Plus, X, Upload } from "lucide-react";
+import { Plus, X, Upload, CheckCircle, Clock } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
+import { uploadFile, uploadMultipleFiles } from "@/lib/upload";
 
 type OpportunityData = {
   title: string;
@@ -16,7 +16,12 @@ type OpportunityData = {
   benefits: string[];
   brandColors: { primary: string; accent: string };
   logo?: string;
+  logoUrl?: string;
   bgImage?: string;
+  cultureImages?: string[];
+  verificationFiles?: string[];
+  verificationStatus?: string;
+  showVerificationProof?: boolean;
   availableSpots: number;
   totalSpots: number;
   hookText: string;
@@ -40,9 +45,65 @@ const defaultOpportunity: OpportunityData = {
 export default function OpportunityEditor() {
   const [opportunity, setOpportunity] = useState<OpportunityData>(defaultOpportunity);
   const [newBenefit, setNewBenefit] = useState("");
+  const [isUploading, setIsUploading] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { orgProfile } = useAuth();
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    try {
+      const url = await uploadFile(file, "logos");
+      setOpportunity(prev => ({ ...prev, logoUrl: url }));
+      toast({ title: "Logo uploaded successfully!" });
+    } catch (error) {
+      toast({ title: "Failed to upload logo", variant: "destructive" });
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleCulturePhotosUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    setIsUploading(true);
+    try {
+      const urls = await uploadMultipleFiles(files, "culture");
+      setOpportunity(prev => ({ 
+        ...prev, 
+        cultureImages: [...(prev.cultureImages || []), ...urls]
+      }));
+      toast({ title: `${files.length} culture photo(s) uploaded!` });
+    } catch (error) {
+      toast({ title: "Failed to upload culture photos", variant: "destructive" });
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleVerificationFilesUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    setIsUploading(true);
+    try {
+      const urls = await uploadMultipleFiles(files, "verification");
+      setOpportunity(prev => ({ 
+        ...prev, 
+        verificationFiles: urls,
+        verificationStatus: "pending"
+      }));
+      toast({ title: `${files.length} verification file(s) uploaded!` });
+    } catch (error) {
+      toast({ title: "Failed to upload verification files", variant: "destructive" });
+    } finally {
+      setIsUploading(false);
+    }
+  };
 
   const createOpportunityMutation = useMutation({
     mutationFn: async (data: OpportunityData) => {
@@ -55,10 +116,15 @@ export default function OpportunityEditor() {
           duration: data.duration,
           avgEarnings: data.avgEarnings,
           benefits: data.benefits,
-          compPlan: "Commission Only", // Default for now
+          compPlan: "Commission Only",
           availableSpots: data.availableSpots,
           totalSpots: data.totalSpots,
           description: data.hookText,
+          logoUrl: data.logoUrl,
+          cultureImages: data.cultureImages || [],
+          verificationFiles: data.verificationFiles || [],
+          verificationStatus: data.verificationStatus || "none",
+          showVerificationProof: data.showVerificationProof ? 1 : 0,
         }),
         credentials: "include",
       });
@@ -446,45 +512,108 @@ export default function OpportunityEditor() {
               </div>
             </div>
 
-            {/* File Uploads */}
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm opacity-80 mb-2">Logo Upload</label>
-                <div className="flex items-center gap-2">
-                  <input 
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    id="logo-upload"
-                    data-testid="input-logo-upload"
-                  />
-                  <label 
-                    htmlFor="logo-upload"
-                    className="flex items-center gap-2 px-4 py-2 bg-[#F3F3F3]/10 border border-[#F3F3F3]/20 rounded text-[#F3F3F3] cursor-pointer hover:bg-[#F3F3F3]/20 transition-colors"
-                  >
-                    <Upload className="w-4 h-4" />
-                    Choose Logo
-                  </label>
-                </div>
+            {/* Logo Upload */}
+            <div>
+              <label className="block text-sm opacity-80 mb-2">Organization Logo</label>
+              <div className="flex items-center gap-3">
+                <input 
+                  type="file"
+                  accept="image/*"
+                  onChange={handleLogoUpload}
+                  className="hidden"
+                  id="logo-upload"
+                  data-testid="input-logo-upload"
+                  disabled={isUploading}
+                />
+                <label 
+                  htmlFor="logo-upload"
+                  className="flex items-center gap-2 px-4 py-2 bg-[#F3F3F3]/10 border border-[#F3F3F3]/20 rounded text-[#F3F3F3] cursor-pointer hover:bg-[#F3F3F3]/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Upload className="w-4 h-4" />
+                  {opportunity.logoUrl ? "Change Logo" : "Upload Logo"}
+                </label>
+                {opportunity.logoUrl && (
+                  <CheckCircle className="w-5 h-5 text-[#28D1B4]" />
+                )}
               </div>
-              <div>
-                <label className="block text-sm opacity-80 mb-2">Background Image</label>
-                <div className="flex items-center gap-2">
-                  <input 
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    id="bg-upload"
-                    data-testid="input-bg-upload"
-                  />
-                  <label 
-                    htmlFor="bg-upload"
-                    className="flex items-center gap-2 px-4 py-2 bg-[#F3F3F3]/10 border border-[#F3F3F3]/20 rounded text-[#F3F3F3] cursor-pointer hover:bg-[#F3F3F3]/20 transition-colors"
-                  >
-                    <Upload className="w-4 h-4" />
-                    Choose Background
+            </div>
+
+            {/* Culture Photos */}
+            <div>
+              <label className="block text-sm opacity-80 mb-2">Team Culture Photos</label>
+              <p className="text-xs text-[#F3F3F3]/60 mb-2">Show reps your team vibe - huddles, events, trips, office life</p>
+              <div className="space-y-2">
+                <input 
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleCulturePhotosUpload}
+                  className="hidden"
+                  id="culture-upload"
+                  data-testid="input-culture-upload"
+                  disabled={isUploading}
+                />
+                <label 
+                  htmlFor="culture-upload"
+                  className="flex items-center gap-2 px-4 py-2 bg-[#F3F3F3]/10 border border-[#F3F3F3]/20 rounded text-[#F3F3F3] cursor-pointer hover:bg-[#F3F3F3]/20 transition-colors w-fit"
+                >
+                  <Upload className="w-4 h-4" />
+                  Upload Culture Photos
+                </label>
+                {opportunity.cultureImages && opportunity.cultureImages.length > 0 && (
+                  <div className="flex items-center gap-2 text-sm text-[#28D1B4]">
+                    <CheckCircle className="w-4 h-4" />
+                    {opportunity.cultureImages.length} photo(s) uploaded
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Verified Earnings Badge */}
+            <div className="p-4 bg-[#F3F3F3]/5 border border-[#28D1B4]/30 rounded">
+              <h3 className="poster-head text-base mb-2 text-[#28D1B4]">Get Verified Earnings Badge</h3>
+              <p className="text-xs text-[#F3F3F3]/70 mb-3">
+                Upload payout screenshots to build trust. Your files will be reviewed and if approved, 
+                your opportunity will display a verified earnings badge.
+              </p>
+              <div className="space-y-3">
+                <input 
+                  type="file"
+                  accept="image/*,application/pdf"
+                  multiple
+                  onChange={handleVerificationFilesUpload}
+                  className="hidden"
+                  id="verification-upload"
+                  data-testid="input-verification-upload"
+                  disabled={isUploading}
+                />
+                <label 
+                  htmlFor="verification-upload"
+                  className="flex items-center gap-2 px-4 py-2 bg-[#28D1B4]/20 border border-[#28D1B4] rounded text-[#28D1B4] cursor-pointer hover:bg-[#28D1B4]/30 transition-colors w-fit"
+                >
+                  <Upload className="w-4 h-4" />
+                  Upload Payout Proof
+                </label>
+                {opportunity.verificationFiles && opportunity.verificationFiles.length > 0 && (
+                  <div className="flex items-center gap-2 text-sm text-[#28D1B4]">
+                    <Clock className="w-4 h-4" />
+                    {opportunity.verificationFiles.length} file(s) - Under Review
+                  </div>
+                )}
+                {opportunity.verificationStatus === "pending" && (
+                  <label className="flex items-center gap-2 text-sm">
+                    <input 
+                      type="checkbox"
+                      checked={opportunity.showVerificationProof || false}
+                      onChange={(e) => setOpportunity(prev => ({ 
+                        ...prev, 
+                        showVerificationProof: e.target.checked 
+                      }))}
+                      className="rounded"
+                    />
+                    <span className="text-[#F3F3F3]/80">Allow reps to view proof files once approved</span>
                   </label>
-                </div>
+                )}
               </div>
             </div>
 
