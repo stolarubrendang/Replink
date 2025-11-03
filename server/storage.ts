@@ -153,6 +153,18 @@ export class MemStorage implements IStorage {
     };
     this.orgProfiles.set(testOrgProfileId, testOrgProfile);
 
+    // Initialize test rep account
+    const testRepPasswordHash = bcrypt.hashSync("password123", 10);
+    const testRepId = randomUUID();
+    const testRep: User = {
+      id: testRepId,
+      username: "testrep",
+      passwordHash: testRepPasswordHash,
+      role: "rep",
+      displayName: "Test Rep",
+    };
+    this.users.set(testRepId, testRep);
+
     // Initialize hero slides
     this.heroSlides = [
       {
@@ -689,7 +701,16 @@ export class DbStorage implements IStorage {
           displayName: "Test Organization",
         });
         
-        console.log("Database seeded with test organization account");
+        // Seed with test rep account
+        const testRepPasswordHash = await bcrypt.hash("password123", 10);
+        await db.insert(users).values({
+          username: "testrep",
+          passwordHash: testRepPasswordHash,
+          role: "rep" as "rep",
+          displayName: "Test Rep",
+        });
+        
+        console.log("Database seeded with test organization and rep accounts");
       }
     } catch (error) {
       console.error("Failed to initialize database:", error);
