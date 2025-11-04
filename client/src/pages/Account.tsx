@@ -4,8 +4,8 @@ import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Navigation from "@/components/navigation";
 import { Button } from "@/components/ui/button";
-import { Edit, Eye, Video, Award, Image, Building2, Users, Trophy } from "lucide-react";
-import type { RepProfile, OrgProfile, IndustryAchievement, RepAward, FieldGallery, PartnerCompany, OrgRecord } from "@shared/schema";
+import { Edit, Eye, MessageSquare, Calendar, ExternalLink, Trophy, Award, Users, TrendingUp, DollarSign, Target } from "lucide-react";
+import type { RepProfile, OrgProfile, IndustryAchievement, RepAward, FieldGallery, PartnerCompany, OrgRecord, Opportunity } from "@shared/schema";
 
 export default function Account() {
   const { user, repProfile: oldRepProfile, isLoading } = useAuth();
@@ -89,6 +89,17 @@ export default function Account() {
     enabled: !!user && user.role === "org",
   });
 
+  // Fetch opportunities for preview
+  const { data: opportunities = [] } = useQuery<Opportunity[]>({
+    queryKey: ["/api/opportunities"],
+    queryFn: async () => {
+      const res = await fetch("/api/opportunities", { credentials: "include" });
+      if (!res.ok) return [];
+      return res.json();
+    },
+    enabled: !!user,
+  });
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-[#0B0B0C]">
@@ -108,292 +119,510 @@ export default function Account() {
 
   // For org users
   if (user.role === "org") {
+    const activeOpportunities = opportunities.filter(opp => opp.orgUserId === user.id).slice(0, 3);
+    const teamPhotos = orgProfile?.teamCultureImages || [];
+    const goldenDoorCount = orgRecords.filter(r => r.recordType === "Golden Door").length;
+    const avgWeeklyPayout = (orgProfile?.totalCommissionsPaid || 0) > 0 ? Math.round((orgProfile?.totalCommissionsPaid || 0) / 52) : 0;
+
     return (
       <div className="min-h-screen bg-[#0B0B0C]">
         <Navigation />
-        <div className="max-w-6xl mx-auto p-8">
-          {/* Header with action buttons */}
-          <div className="mb-8 flex items-start justify-between">
-            <div>
-              <h1 className="poster-head text-5xl text-[#F3F3F3] mb-2">{user.displayName}</h1>
-              <p className="text-[#9ca3af] text-lg">@{user.username} • Organization</p>
+        <div className="max-w-7xl mx-auto p-6 md:p-8">
+          {/* Hero Header */}
+          <div className="flex items-start justify-between mb-8">
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16 md:w-20 md:h-20 bg-gradient-to-br from-[#28D1B4] to-[#FF5F1F] rounded-2xl flex items-center justify-center">
+                <span className="text-2xl md:text-3xl font-bold text-white poster-head">
+                  {orgProfile?.logo || user.displayName.substring(0, 2).toUpperCase()}
+                </span>
+              </div>
+              <div>
+                <h1 className="text-2xl md:text-4xl font-bold text-[#F3F3F3] poster-head">{user.displayName}</h1>
+                <div className="flex items-center gap-3 mt-1">
+                  <span className="text-[#28D1B4] text-sm flex items-center gap-1">
+                    <Users className="w-4 h-4" />
+                    Direct Sales
+                  </span>
+                  {orgProfile?.companyName && (
+                    <span className="text-[#9ca3af] text-sm flex items-center gap-1">
+                      <ExternalLink className="w-4 h-4" />
+                      {orgProfile.companyName}
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
-            <div className="flex gap-3">
+            <div className="flex gap-2 md:gap-3">
               <Button
                 onClick={() => setLocation(`/org/${user.id}`)}
                 variant="outline"
-                className="border-[#FF5F1F] text-[#FF5F1F] hover:bg-[#FF5F1F] hover:text-white"
+                className="border-[#333] text-[#F3F3F3] hover:bg-[#1a1a1a] text-xs md:text-sm px-2 md:px-4"
+                size="sm"
                 data-testid="button-view-public-profile"
               >
-                <Eye className="w-4 h-4 mr-2" />
-                View Public Page
+                <Eye className="w-3 h-3 md:w-4 md:h-4 md:mr-2" />
+                <span className="hidden sm:inline">View Public</span>
               </Button>
               <Button
                 onClick={() => setLocation("/org/edit")}
-                className="bg-[#FF5F1F] hover:bg-[#FF5F1F]/80 text-white"
+                className="bg-[#FF5F1F] hover:bg-[#FF5F1F]/80 text-white text-xs md:text-sm px-2 md:px-4"
+                size="sm"
                 data-testid="button-edit-profile"
               >
-                <Edit className="w-4 h-4 mr-2" />
-                Edit Company Profile
+                <Edit className="w-3 h-3 md:w-4 md:h-4 md:mr-2" />
+                <span className="hidden sm:inline">Edit Profile</span>
               </Button>
             </div>
           </div>
 
-          {/* Profile Stats Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-6">
-              <div className="flex items-center gap-3 mb-2">
-                <Building2 className="w-5 h-5 text-[#28D1B4]" />
-                <p className="text-[#9ca3af] text-sm">Company Mission</p>
+          {/* Stats Bar */}
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
+            <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-4">
+              <div className="text-[#9ca3af] text-xs mb-1 flex items-center gap-1">
+                <DollarSign className="w-3 h-3" />
+                Commissions
               </div>
-              <p className="text-[#F3F3F3] text-sm line-clamp-2">
-                {orgProfile?.missionStatement || "Not set"}
-              </p>
+              <div className="text-[#F3F3F3] text-xl md:text-2xl font-bold poster-num">
+                ${((orgProfile?.totalCommissionsPaid || 0) / 1000000).toFixed(1)}M
+              </div>
             </div>
-
-            <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-6">
-              <div className="flex items-center gap-3 mb-2">
-                <Users className="w-5 h-5 text-[#FF5F1F]" />
-                <p className="text-[#9ca3af] text-sm">Partner Companies</p>
+            <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-4">
+              <div className="text-[#9ca3af] text-xs mb-1 flex items-center gap-1">
+                <Trophy className="w-3 h-3" />
+                Golden Door
               </div>
-              <p className="text-[#F3F3F3] text-3xl poster-num">{partnerCompanies.length}</p>
+              <div className="text-[#FFD700] text-xl md:text-2xl font-bold poster-num">{goldenDoorCount}</div>
             </div>
-
-            <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-6">
-              <div className="flex items-center gap-3 mb-2">
-                <Trophy className="w-5 h-5 text-[#FFD700]" />
-                <p className="text-[#9ca3af] text-sm">Record Breakers</p>
+            <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-4">
+              <div className="text-[#9ca3af] text-xs mb-1 flex items-center gap-1">
+                <Users className="w-3 h-3" />
+                Six Figure
               </div>
-              <p className="text-[#F3F3F3] text-3xl poster-num">{orgRecords.length}</p>
-            </div>
-
-            <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-6">
-              <div className="flex items-center gap-3 mb-2">
-                <Award className="w-5 h-5 text-[#28D1B4]" />
-                <p className="text-[#9ca3af] text-sm">6-Figure Earners</p>
-              </div>
-              <p className="text-[#28D1B4] text-3xl poster-num">
+              <div className="text-[#28D1B4] text-xl md:text-2xl font-bold poster-num">
                 {orgProfile?.sixFigureEarnersCount || 0}
-              </p>
+              </div>
+            </div>
+            <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-4">
+              <div className="text-[#9ca3af] text-xs mb-1 flex items-center gap-1">
+                <TrendingUp className="w-3 h-3" />
+                Fastest 100K
+              </div>
+              <div className="text-[#FF5F1F] text-xl md:text-2xl font-bold poster-num">
+                {orgProfile?.fastestTo100KDays || 0} days
+              </div>
+            </div>
+            <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-4">
+              <div className="text-[#9ca3af] text-xs mb-1 flex items-center gap-1">
+                <DollarSign className="w-3 h-3" />
+                Avg Weekly
+              </div>
+              <div className="text-[#28D1B4] text-xl md:text-2xl font-bold poster-num">
+                ${avgWeeklyPayout.toLocaleString()}
+              </div>
             </div>
           </div>
 
-          {/* Company Metrics */}
-          {orgProfile && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Left Column */}
+            <div className="lg:col-span-2 space-y-6">
+              {/* Team Gallery */}
               <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-6">
-                <h2 className="poster-head text-2xl text-[#F3F3F3] mb-4 uppercase">Company Metrics</h2>
-                <div className="space-y-4">
-                  <div>
-                    <p className="text-[#9ca3af] text-sm">Total Commissions Paid</p>
-                    <p className="text-[#28D1B4] text-3xl poster-num">
-                      ${(orgProfile.totalCommissionsPaid || 0).toLocaleString()}
-                    </p>
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-xl font-bold text-[#F3F3F3] poster-head">Team Gallery</h2>
+                  <button 
+                    onClick={() => setLocation("/org/edit")}
+                    className="text-[#28D1B4] text-sm hover:underline flex items-center gap-1"
+                    data-testid="link-view-all-gallery"
+                  >
+                    View all
+                    <ExternalLink className="w-3 h-3" />
+                  </button>
+                </div>
+                {teamPhotos.length > 0 ? (
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    {teamPhotos.slice(0, 8).map((photo, idx) => (
+                      <div key={idx} className="relative aspect-square rounded-lg overflow-hidden bg-[#0B0B0C] border border-[#333]">
+                        <img 
+                          src={photo} 
+                          alt={`Team photo ${idx + 1}`} 
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    ))}
                   </div>
-                  {orgProfile.fastestTo100K && (
-                    <div>
-                      <p className="text-[#9ca3af] text-sm">Fastest to $100K</p>
-                      <p className="text-[#F3F3F3] text-xl poster-head">{orgProfile.fastestTo100K}</p>
-                      <p className="text-[#FF5F1F] text-lg">
-                        {orgProfile.fastestTo100KDays} days
-                      </p>
+                ) : (
+                  <div className="text-center py-8 text-[#9ca3af]">
+                    <p>No team photos yet</p>
+                    <Button 
+                      onClick={() => setLocation("/org/edit")}
+                      className="mt-3 bg-[#28D1B4] hover:bg-[#28D1B4]/80"
+                      data-testid="button-add-gallery-photos"
+                    >
+                      Add Photos
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              {/* Accomplishments */}
+              <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-xl font-bold text-[#F3F3F3] poster-head">Accomplishments</h2>
+                  <span className="text-[#9ca3af] text-sm">Badges</span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Golden Door Badge */}
+                  {goldenDoorCount > 0 && (
+                    <div className="bg-[#0B0B0C] border border-[#FFD700]/30 rounded-lg p-4 flex items-center gap-3">
+                      <div className="w-12 h-12 bg-[#FFD700]/20 rounded-full flex items-center justify-center flex-shrink-0">
+                        <Trophy className="w-6 h-6 text-[#FFD700]" />
+                      </div>
+                      <div>
+                        <div className="text-[#F3F3F3] font-bold poster-head">Golden Door</div>
+                        <div className="text-[#FFD700] text-sm">x {goldenDoorCount}</div>
+                      </div>
+                    </div>
+                  )}
+                  {/* Partner Companies */}
+                  {partnerCompanies.length > 0 && (
+                    <div className="bg-[#0B0B0C] border border-[#28D1B4]/30 rounded-lg p-4 flex items-center gap-3">
+                      <div className="w-12 h-12 bg-[#28D1B4]/20 rounded-full flex items-center justify-center flex-shrink-0">
+                        <Users className="w-6 h-6 text-[#28D1B4]" />
+                      </div>
+                      <div>
+                        <div className="text-[#F3F3F3] font-bold poster-head">Partners</div>
+                        <div className="text-[#28D1B4] text-sm">{partnerCompanies.length} companies</div>
+                      </div>
+                    </div>
+                  )}
+                  {/* Six Figure Earners */}
+                  {(orgProfile?.sixFigureEarnersCount || 0) > 0 && (
+                    <div className="bg-[#0B0B0C] border border-[#FF5F1F]/30 rounded-lg p-4 flex items-center gap-3">
+                      <div className="w-12 h-12 bg-[#FF5F1F]/20 rounded-full flex items-center justify-center flex-shrink-0">
+                        <Award className="w-6 h-6 text-[#FF5F1F]" />
+                      </div>
+                      <div>
+                        <div className="text-[#F3F3F3] font-bold poster-head">Six Figure Club</div>
+                        <div className="text-[#FF5F1F] text-sm">{orgProfile?.sixFigureEarnersCount || 0} members</div>
+                      </div>
+                    </div>
+                  )}
+                  {/* Records */}
+                  {orgRecords.length > 0 && (
+                    <div className="bg-[#0B0B0C] border border-[#9ca3af]/30 rounded-lg p-4 flex items-center gap-3">
+                      <div className="w-12 h-12 bg-[#9ca3af]/20 rounded-full flex items-center justify-center flex-shrink-0">
+                        <Target className="w-6 h-6 text-[#9ca3af]" />
+                      </div>
+                      <div>
+                        <div className="text-[#F3F3F3] font-bold poster-head">Records</div>
+                        <div className="text-[#9ca3af] text-sm">{orgRecords.length} achievements</div>
+                      </div>
                     </div>
                   )}
                 </div>
               </div>
+            </div>
 
+            {/* Right Column - Opportunities */}
+            <div className="space-y-6">
               <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-6">
-                <h2 className="poster-head text-2xl text-[#F3F3F3] mb-4 uppercase">Basic Info</h2>
-                <div className="space-y-4">
-                  <div>
-                    <p className="text-[#9ca3af] text-sm">Display Name</p>
-                    <p className="text-[#F3F3F3] text-xl">{user.displayName}</p>
-                  </div>
-                  <div>
-                    <p className="text-[#9ca3af] text-sm">Username</p>
-                    <p className="text-[#F3F3F3]">@{user.username}</p>
-                  </div>
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-xl font-bold text-[#F3F3F3] poster-head">Opportunities</h2>
+                  <span className="text-[#9ca3af] text-xs">{activeOpportunities.length} Active</span>
                 </div>
+                {activeOpportunities.length > 0 ? (
+                  <div className="space-y-3">
+                    {activeOpportunities.map((opp) => (
+                      <div key={opp.id} className="bg-[#0B0B0C] border border-[#333] rounded-lg p-4">
+                        <div className="flex items-start justify-between mb-2">
+                          <div className="flex items-center gap-2">
+                            <div className="w-2 h-2 bg-[#28D1B4] rounded-full"></div>
+                            <span className="text-[#F3F3F3] font-bold text-sm poster-head">
+                              {opp.location.city}, {opp.location.state}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="text-[#F3F3F3] font-bold mb-1">{opp.role}</div>
+                        <div className="text-[#28D1B4] text-lg font-bold poster-num mb-2">
+                          {opp.avgEarnings}/week
+                        </div>
+                        <div className="flex items-center gap-2 text-[#9ca3af] text-xs">
+                          <span>{opp.duration}</span>
+                          <span>•</span>
+                          <span>{opp.availableSpots} seats left</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-8 text-[#9ca3af]">
+                    <p className="mb-3">No active opportunities</p>
+                    <Button 
+                      onClick={() => setLocation("/create-opportunity")}
+                      className="bg-[#FF5F1F] hover:bg-[#FF5F1F]/80"
+                      size="sm"
+                      data-testid="button-create-opportunity"
+                    >
+                      Create One
+                    </Button>
+                  </div>
+                )}
               </div>
             </div>
-          )}
+          </div>
         </div>
       </div>
     );
   }
 
   // For rep users
+  const topAchievements = achievements.slice(0, 4);
+  const topAwards = awards.slice(0, 4);
+  const galleryPhotos = gallery.slice(0, 8);
+  const matchedOpportunities = opportunities.slice(0, 3);
+
   return (
     <div className="min-h-screen bg-[#0B0B0C]" data-testid="account-page">
       <Navigation />
       
-      <div className="max-w-6xl mx-auto p-8">
-        {/* Header with action buttons */}
-        <div className="mb-8 flex items-start justify-between">
-          <div>
-            <h1 className="poster-head text-5xl text-[#F3F3F3] mb-2">{user.displayName}</h1>
-            <p className="text-[#9ca3af] text-lg">@{user.username} • Sales Representative</p>
+      <div className="max-w-7xl mx-auto p-6 md:p-8">
+        {/* Hero Header */}
+        <div className="flex items-start justify-between mb-8">
+          <div className="flex items-center gap-4">
+            <div className="w-16 h-16 md:w-20 md:h-20 bg-gradient-to-br from-[#28D1B4] to-[#FF5F1F] rounded-2xl flex items-center justify-center">
+              <span className="text-2xl md:text-3xl font-bold text-white poster-head">
+                {user.displayName.substring(0, 2).toUpperCase()}
+              </span>
+            </div>
+            <div>
+              <h1 className="text-2xl md:text-4xl font-bold text-[#F3F3F3] poster-head">{user.displayName}</h1>
+              <div className="flex items-center gap-3 mt-1">
+                <span className="text-[#28D1B4] text-sm flex items-center gap-1">
+                  <Users className="w-4 h-4" />
+                  Sales Representative
+                </span>
+                <span className="text-[#9ca3af] text-sm">@{user.username}</span>
+              </div>
+            </div>
           </div>
-          <div className="flex gap-3">
+          <div className="flex gap-2 md:gap-3">
             <Button
               onClick={() => setLocation(`/profile/${user.id}`)}
               variant="outline"
-              className="border-[#28D1B4] text-[#28D1B4] hover:bg-[#28D1B4] hover:text-white"
+              className="border-[#333] text-[#F3F3F3] hover:bg-[#1a1a1a] text-xs md:text-sm px-2 md:px-4"
+              size="sm"
               data-testid="button-view-public-profile"
             >
-              <Eye className="w-4 h-4 mr-2" />
-              View Public Profile
+              <Eye className="w-3 h-3 md:w-4 md:h-4 md:mr-2" />
+              <span className="hidden sm:inline">View Public</span>
             </Button>
             <Button
               onClick={() => setLocation("/profile/edit")}
-              className="bg-[#28D1B4] hover:bg-[#28D1B4]/80 text-white"
+              className="bg-[#28D1B4] hover:bg-[#28D1B4]/80 text-white text-xs md:text-sm px-2 md:px-4"
+              size="sm"
               data-testid="button-edit-profile"
             >
-              <Edit className="w-4 h-4 mr-2" />
-              Edit Profile
+              <Edit className="w-3 h-3 md:w-4 md:h-4 md:mr-2" />
+              <span className="hidden sm:inline">Edit Profile</span>
             </Button>
           </div>
         </div>
 
-        {/* Profile Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-6">
-            <div className="flex items-center gap-3 mb-2">
-              <Video className="w-5 h-5 text-[#FF5F1F]" />
-              <p className="text-[#9ca3af] text-sm">Intro Video</p>
+        {/* Stats Bar */}
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
+          <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-4">
+            <div className="text-[#9ca3af] text-xs mb-1 flex items-center gap-1">
+              <DollarSign className="w-3 h-3" />
+              Total Earnings
             </div>
-            <p className="text-[#F3F3F3] text-lg poster-head">
-              {repProfile?.introVideoUrl ? "Uploaded" : "Not uploaded"}
-            </p>
+            <div className="text-[#28D1B4] text-xl md:text-2xl font-bold poster-num">
+              ${((repProfile?.totalEarnings || 0) / 1000).toFixed(0)}K
+            </div>
           </div>
-
-          <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-6">
-            <div className="flex items-center gap-3 mb-2">
-              <Trophy className="w-5 h-5 text-[#FFD700]" />
-              <p className="text-[#9ca3af] text-sm">Achievements</p>
+          <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-4">
+            <div className="text-[#9ca3af] text-xs mb-1 flex items-center gap-1">
+              <Trophy className="w-3 h-3" />
+              Achievements
             </div>
-            <p className="text-[#F3F3F3] text-3xl poster-num">{achievements.length}</p>
+            <div className="text-[#FFD700] text-xl md:text-2xl font-bold poster-num">{achievements.length}</div>
           </div>
-
-          <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-6">
-            <div className="flex items-center gap-3 mb-2">
-              <Award className="w-5 h-5 text-[#28D1B4]" />
-              <p className="text-[#9ca3af] text-sm">Awards</p>
+          <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-4">
+            <div className="text-[#9ca3af] text-xs mb-1 flex items-center gap-1">
+              <Award className="w-3 h-3" />
+              Awards
             </div>
-            <p className="text-[#F3F3F3] text-3xl poster-num">{awards.length}</p>
+            <div className="text-[#FF5F1F] text-xl md:text-2xl font-bold poster-num">{awards.length}</div>
           </div>
-
-          <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-6">
-            <div className="flex items-center gap-3 mb-2">
-              <Image className="w-5 h-5 text-[#FF5F1F]" />
-              <p className="text-[#9ca3af] text-sm">Field Gallery</p>
+          <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-4">
+            <div className="text-[#9ca3af] text-xs mb-1 flex items-center gap-1">
+              <Target className="w-3 h-3" />
+              Doors Knocked
             </div>
-            <p className="text-[#F3F3F3] text-3xl poster-num">{gallery.length}</p>
+            <div className="text-[#F3F3F3] text-xl md:text-2xl font-bold poster-num">
+              {((repProfile?.doorsKnocked || 0) / 1000).toFixed(1)}K
+            </div>
+          </div>
+          <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-4">
+            <div className="text-[#9ca3af] text-xs mb-1 flex items-center gap-1">
+              <TrendingUp className="w-3 h-3" />
+              Close Rate
+            </div>
+            <div className="text-[#28D1B4] text-xl md:text-2xl font-bold poster-num">
+              {repProfile?.closeRate || 0}%
+            </div>
           </div>
         </div>
 
-        {/* Career Stats */}
-        {repProfile && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left Column */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* Field Gallery */}
             <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-6">
-              <h2 className="poster-head text-xl text-[#F3F3F3] mb-4 uppercase">Total Earnings</h2>
-              <p className="text-[#28D1B4] text-4xl poster-num">
-                ${(repProfile.totalEarnings || 0).toLocaleString()}
-              </p>
-            </div>
-
-            <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-6">
-              <h2 className="poster-head text-xl text-[#F3F3F3] mb-4 uppercase">Doors Knocked</h2>
-              <p className="text-[#FF5F1F] text-4xl poster-num">
-                {(repProfile.doorsKnocked || 0).toLocaleString()}
-              </p>
-            </div>
-
-            <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-6">
-              <h2 className="poster-head text-xl text-[#F3F3F3] mb-4 uppercase">Close Rate</h2>
-              <p className="text-[#FFD700] text-4xl poster-num">
-                {repProfile.closeRate || 0}%
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Old profile data from onboarding (if exists) */}
-        {oldRepProfile && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Experience & Background */}
-            <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-6">
-              <h2 className="poster-head text-2xl text-[#F3F3F3] mb-4 uppercase">Experience</h2>
-              <div className="space-y-4">
-                <div>
-                  <p className="text-[#9ca3af] text-sm">Years of Experience</p>
-                  <p className="text-[#F3F3F3] text-2xl poster-num">{oldRepProfile.yearsExperience || "Not set"}</p>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-bold text-[#F3F3F3] poster-head">Field Gallery</h2>
+                <button 
+                  onClick={() => setLocation("/profile/edit")}
+                  className="text-[#28D1B4] text-sm hover:underline flex items-center gap-1"
+                  data-testid="link-view-all-gallery"
+                >
+                  View all
+                  <ExternalLink className="w-3 h-3" />
+                </button>
+              </div>
+              {galleryPhotos.length > 0 ? (
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  {galleryPhotos.map((photo) => (
+                    <div key={photo.id} className="relative">
+                      <div className="aspect-square rounded-lg overflow-hidden bg-[#0B0B0C] border border-[#333]">
+                        <img 
+                          src={photo.photoUrl} 
+                          alt={photo.caption || "Field photo"} 
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      {photo.caption && (
+                        <p className="text-[#9ca3af] text-xs mt-1 truncate">{photo.caption}</p>
+                      )}
+                    </div>
+                  ))}
                 </div>
-                {oldRepProfile.accomplishments && oldRepProfile.accomplishments.length > 0 && (
-                  <div>
-                    <p className="text-[#9ca3af] text-sm mb-2">Accomplishments</p>
-                    <div className="space-y-2">
-                      {oldRepProfile.accomplishments.map((acc, i) => (
-                        <div key={i} className="bg-[#0B0B0C] border border-[#333] rounded-lg p-3">
-                          <p className="text-[#F3F3F3] text-sm">{acc}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
+              ) : (
+                <div className="text-center py-8 text-[#9ca3af]">
+                  <p>No field photos yet</p>
+                  <Button 
+                    onClick={() => setLocation("/profile/edit")}
+                    className="mt-3 bg-[#28D1B4] hover:bg-[#28D1B4]/80"
+                    data-testid="button-add-photos"
+                  >
+                    Add Photos
+                  </Button>
+                </div>
+              )}
             </div>
 
-            {/* Preferences */}
+            {/* Accomplishments */}
             <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-6">
-              <h2 className="poster-head text-2xl text-[#F3F3F3] mb-4 uppercase">Preferences</h2>
-              <div className="space-y-4">
-                {oldRepProfile.industries && oldRepProfile.industries.length > 0 && (
-                  <div>
-                    <p className="text-[#9ca3af] text-sm mb-2">Industries</p>
-                    <div className="flex flex-wrap gap-2">
-                      {oldRepProfile.industries.map((ind, i) => (
-                        <span key={i} className="px-3 py-1 bg-[#28D1B4]/20 text-[#28D1B4] rounded-full text-sm poster-head">
-                          {ind}
-                        </span>
-                      ))}
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-bold text-[#F3F3F3] poster-head">Accomplishments</h2>
+                <span className="text-[#9ca3af] text-sm">Badges</span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Top Achievements */}
+                {topAchievements.map((achievement) => (
+                  <div key={achievement.id} className="bg-[#0B0B0C] border border-[#FFD700]/30 rounded-lg p-4 flex items-center gap-3">
+                    <div className="w-12 h-12 bg-[#FFD700]/20 rounded-full flex items-center justify-center flex-shrink-0">
+                      <Trophy className="w-6 h-6 text-[#FFD700]" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[#F3F3F3] font-bold poster-head truncate">{achievement.achievement}</div>
+                      <div className="text-[#FFD700] text-sm">{achievement.industry} • {achievement.year}</div>
                     </div>
                   </div>
-                )}
-                {oldRepProfile.preferredLocations && oldRepProfile.preferredLocations.length > 0 && (
-                  <div>
-                    <p className="text-[#9ca3af] text-sm mb-2">Preferred Locations</p>
-                    <div className="flex flex-wrap gap-2">
-                      {oldRepProfile.preferredLocations.map((loc, i) => (
-                        <span key={i} className="px-3 py-1 bg-[#FF5F1F]/20 text-[#FF5F1F] rounded-full text-sm">
-                          {loc.city}, {loc.state}
-                        </span>
-                      ))}
+                ))}
+                {/* Top Awards */}
+                {topAwards.map((award) => (
+                  <div key={award.id} className="bg-[#0B0B0C] border border-[#28D1B4]/30 rounded-lg p-4 flex items-center gap-3">
+                    <div className="w-12 h-12 bg-[#28D1B4]/20 rounded-full flex items-center justify-center flex-shrink-0">
+                      <Award className="w-6 h-6 text-[#28D1B4]" />
                     </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[#F3F3F3] font-bold poster-head truncate">{award.awardType}</div>
+                      <div className="text-[#28D1B4] text-sm">{award.year}</div>
+                    </div>
+                  </div>
+                ))}
+                {/* Add more if empty */}
+                {achievements.length === 0 && awards.length === 0 && (
+                  <div className="col-span-2 text-center py-8 text-[#9ca3af]">
+                    <p>No accomplishments yet</p>
+                    <Button 
+                      onClick={() => setLocation("/profile/edit")}
+                      className="mt-3 bg-[#28D1B4] hover:bg-[#28D1B4]/80"
+                      data-testid="button-add-achievements"
+                    >
+                      Add Achievements
+                    </Button>
                   </div>
                 )}
               </div>
             </div>
           </div>
-        )}
 
-        {/* Prompt to complete profile if empty */}
-        {!repProfile && !oldRepProfile && (
-          <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-8 text-center">
-            <h2 className="poster-head text-2xl text-[#F3F3F3] mb-4">Complete Your Profile</h2>
-            <p className="text-[#9ca3af] mb-6">
-              Add your intro video, achievements, awards, and field gallery to showcase your sales career!
-            </p>
-            <Button
-              onClick={() => setLocation("/profile/edit")}
-              className="bg-[#28D1B4] hover:bg-[#28D1B4]/80 text-white"
-              data-testid="button-complete-profile"
-            >
-              <Edit className="w-4 h-4 mr-2" />
-              Complete Profile
-            </Button>
+          {/* Right Column - Opportunities */}
+          <div className="space-y-6">
+            <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-bold text-[#F3F3F3] poster-head">Opportunities</h2>
+                <span className="text-[#9ca3af] text-xs">Top Matches</span>
+              </div>
+              {matchedOpportunities.length > 0 ? (
+                <div className="space-y-3">
+                  {matchedOpportunities.map((opp) => (
+                    <div key={opp.id} className="bg-[#0B0B0C] border border-[#333] rounded-lg p-4">
+                      <div className="flex items-start justify-between mb-2">
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 bg-[#28D1B4] rounded-full"></div>
+                          <span className="text-[#F3F3F3] font-bold text-sm poster-head">
+                            {opp.location.city}, {opp.location.state}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="text-[#F3F3F3] font-bold mb-1">{opp.role}</div>
+                      <div className="text-[#28D1B4] text-lg font-bold poster-num mb-2">
+                        {opp.avgEarnings}/week
+                      </div>
+                      <div className="flex items-center gap-2 text-[#9ca3af] text-xs mb-3">
+                        <span>{opp.duration}</span>
+                        <span>•</span>
+                        <span>{opp.availableSpots} seats left</span>
+                      </div>
+                      <Button 
+                        className="w-full bg-[#28D1B4] hover:bg-[#28D1B4]/80 text-white"
+                        size="sm"
+                        onClick={() => setLocation("/opportunities")}
+                        data-testid="button-apply-opportunity"
+                      >
+                        Apply
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-8 text-[#9ca3af]">
+                  <p className="mb-3">No opportunities available</p>
+                  <Button 
+                    onClick={() => setLocation("/opportunities")}
+                    className="bg-[#28D1B4] hover:bg-[#28D1B4]/80"
+                    size="sm"
+                    data-testid="button-browse-opportunities"
+                  >
+                    Browse All
+                  </Button>
+                </div>
+              )}
+            </div>
           </div>
-        )}
+        </div>
       </div>
     </div>
   );
