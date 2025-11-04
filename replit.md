@@ -45,6 +45,27 @@ RepLink is a modern web application designed to connect top sales representative
   - Upload helper functions with error handling and loading states
   - Seamless integration with opportunity creation workflow
 
+### Account Page Redesign (November 2025)
+- **Complete redesign** of /account page with modern, engaging card-based layout
+- **Organization View** features:
+  - Hero header with gradient logo (120x120), company name, and mobile-accessible action buttons (View Public, Edit Profile)
+  - 5-stat bar showcasing key metrics: Commissions, Golden Door Winners, Six Figure Earners, Fastest 100K, Avg Weekly
+  - Team Gallery grid displaying team photos (up to 8 preview) with "View all" link to editor
+  - Accomplishments section with badge-style cards (Golden Door, Partners, Six Figure Club, Records)
+  - Opportunities preview section showing active postings with "Create One" CTA
+- **Rep View** features:
+  - Hero header with gradient avatar (120x120), full name, username, and mobile-accessible action buttons
+  - 5-stat bar with career metrics: Total Earnings, Achievements, Awards, Doors Knocked, Close Rate
+  - Field Gallery grid displaying field photos (up to 8 preview) with "View all" and "Add Photos" CTAs
+  - Accomplishments section with achievement badges and "Add Achievements" CTA
+  - Opportunities section with recommended opportunities featuring "Apply" buttons and "Browse All" CTA
+- **Mobile-responsive design**:
+  - Hero action buttons visible on all screen sizes (icon-only on mobile, text labels on desktop)
+  - Responsive grid layouts (2 columns mobile, up to 5 columns desktop)
+  - Stats use poster-num font for visual impact matching community poster aesthetic
+- **All interactive elements** include proper data-testid attributes for reliable testing
+- Comprehensive e2e tests verify all functionality across org and rep user types
+
 ## RepLink Platform Vision - 4 Phases
 
 ### Phase 1: Discovery & Opportunity Matching (Current)
