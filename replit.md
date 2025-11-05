@@ -66,6 +66,27 @@ RepLink is a modern web application designed to connect top sales representative
 - **All interactive elements** include proper data-testid attributes for reliable testing
 - Comprehensive e2e tests verify all functionality across org and rep user types
 
+### Public Profile Pages (November 2025)
+- **Organization Public Profiles** (`/org/:userId`):
+  - Mirrors account page design for consistency
+  - Hero header with company name, gradient logo, and role badge
+  - 5-stat bar displaying org metrics (same as account page)
+  - Team Gallery, Accomplishments, and Opportunities preview sections
+  - Conditional Edit Profile button (only visible to profile owner)
+  - Fetches user data via GET /api/user/:userId for displayName
+- **Rep Public Profiles** (`/profile/:userId`):
+  - Matches account page design for rep users
+  - Hero header with full name, username, and gradient avatar
+  - 5-stat bar with rep career metrics
+  - Field Gallery, Accomplishments, and Opportunities sections
+  - Conditional Edit Profile button (only visible to profile owner)
+- **Security & UX**:
+  - Profile ownership verified server-side and client-side
+  - View Public button on /account navigates to public profile
+  - View Company links on opportunity cards navigate to org public profiles
+  - All sections responsive with mobile-first design (2 cols → 4-5 cols)
+  - E2E tests verify public viewing and owner-only edit controls
+
 ## RepLink Platform Vision - 4 Phases
 
 ### Phase 1: Discovery & Opportunity Matching (Current)
