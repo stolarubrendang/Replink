@@ -542,8 +542,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const user = req.user as User;
       const orgProfile = await storage.updateOrgProfile(user.id, req.body);
       res.json(orgProfile);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to update org profile" });
+    } catch (error: any) {
+      console.error("Failed to update org profile:", error);
+      res.status(500).json({ message: error.message || "Failed to update org profile" });
+    }
+  });
+
+  app.patch("/api/org-profile", requireOrg, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const orgProfile = await storage.updateOrgProfile(user.id, req.body);
+      res.json(orgProfile);
+    } catch (error: any) {
+      console.error("Failed to update org profile:", error);
+      res.status(500).json({ message: error.message || "Failed to update org profile" });
     }
   });
 
