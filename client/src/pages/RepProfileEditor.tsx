@@ -311,7 +311,9 @@ export default function RepProfileEditor() {
         awardsCount: awards.length,
       };
 
-      await apiRequest("PUT", "/api/rep-profile", profileData);
+      // Use POST to create if profile doesn't exist, PUT to update if it does
+      const method = repProfile ? "PUT" : "POST";
+      await apiRequest(method, "/api/rep-profile", profileData);
 
       // Refresh profile to get ID
       await queryClient.invalidateQueries({ queryKey: ["/api/rep-profile"] });
