@@ -303,10 +303,10 @@ export default function RepProfileEditor() {
     try {
       // 1. Create/Update rep profile
       const profileData = {
-        introVideoUrl: basicStats.introVideoUrl,
-        totalEarnings: basicStats.totalEarnings,
-        doorsKnocked: basicStats.doorsKnocked,
-        closeRate: basicStats.closeRate,
+        introVideoUrl: basicStats.introVideoUrl || null,
+        totalEarnings: basicStats.totalEarnings || null,
+        doorsKnocked: basicStats.doorsKnocked || null,
+        closeRate: basicStats.closeRate || null,
         isPublic: basicStats.isPublic ? 1 : 0,
         awardsCount: awards.length,
       };
