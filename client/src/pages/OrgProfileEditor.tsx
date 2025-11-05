@@ -296,6 +296,9 @@ export default function OrgProfileEditor() {
     try {
       // 1. Create/Update org profile
       const profileData = {
+        userId: user.id,
+        companyName: orgProfile?.companyName || user.displayName,
+        accentColor: orgProfile?.accentColor || "#28D1B4",
         logoUrl: companyOverview.logoUrl,
         missionStatement: companyOverview.missionStatement,
         totalCommissionsPaid: companyOverview.totalCommissionsPaid,
