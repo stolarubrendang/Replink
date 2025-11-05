@@ -138,6 +138,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ user: userWithoutPassword, orgProfile, repProfile });
   });
 
+  // Get user by ID
+  app.get("/api/user/:userId", async (req, res) => {
+    try {
+      const user = await storage.getUser(req.params.userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      const { passwordHash: _, ...userWithoutPassword } = user;
+      res.json(userWithoutPassword);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
   // Hero slides endpoint
   app.get("/api/hero-slides", async (req, res) => {
     try {
