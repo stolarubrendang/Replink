@@ -537,6 +537,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/org-profile", requireOrg, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const validatedData = insertOrgProfileSchema.parse(req.body);
+      const orgProfile = await storage.createOrgProfile(validatedData);
+      res.json(orgProfile);
+    } catch (error: any) {
+      console.error("Failed to create org profile:", error);
+      if (error.errors) {
+        console.error("Validation errors:", JSON.stringify(error.errors, null, 2));
+      }
+      res.status(400).json({ message: error.message || "Failed to create org profile" });
+    }
+  });
+
   app.put("/api/org-profile", requireOrg, async (req, res) => {
     try {
       const user = req.user as User;
