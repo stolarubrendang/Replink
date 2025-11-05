@@ -340,9 +340,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/rep-profile", requireAuth, async (req, res) => {
     try {
       const user = req.user as User;
+      console.log("Updating rep profile for user:", user.id);
+      console.log("Request body:", JSON.stringify(req.body, null, 2));
       const repProfile = await storage.updateRepProfile(user.id, req.body);
       res.json(repProfile);
     } catch (error) {
+      console.error("Error updating rep profile:", error);
       res.status(500).json({ message: "Failed to update rep profile" });
     }
   });
