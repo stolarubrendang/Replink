@@ -1,6 +1,7 @@
 import { Storage, File } from "@google-cloud/storage";
 import { Response } from "express";
 import { randomUUID } from "crypto";
+import { Readable } from "stream";
 
 const REPLIT_SIDECAR_ENDPOINT = "http://127.0.0.1:1106";
 
@@ -155,6 +156,47 @@ export class ObjectStorageService {
       });
 
       blobStream.end(file.buffer);
+    });
+  }
+
+  async uploadStream(
+    stream: Readable,
+    originalFilename: string,
+    mimeType: string,
+    folder: string = "uploads"
+  ): Promise<string> {
+    const privateObjectDir = this.getPrivateObjectDir();
+    const fileName = `${randomUUID()}-${originalFilename}`;
+    const fullPath = `${privateObjectDir}/${folder}/${fileName}`;
+    
+    const { bucketName, objectName } = parseObjectPath(fullPath);
+    const bucket = objectStorageClient.bucket(bucketName);
+    const blob = bucket.file(objectName);
+    
+    const blobStream = blob.createWriteStream({
+      metadata: {
+        contentType: mimeType,
+      },
+      resumable: false,
+    });
+
+    return new Promise((resolve, reject) => {
+      blobStream.on("error", (err: Error) => {
+        console.error("GCS upload stream error:", err);
+        reject(err);
+      });
+
+      blobStream.on("finish", () => {
+        const publicUrl = `/objects/${folder}/${fileName}`;
+        resolve(publicUrl);
+      });
+
+      stream.on("error", (err: Error) => {
+        console.error("Input stream error:", err);
+        reject(err);
+      });
+
+      stream.pipe(blobStream);
     });
   }
 
