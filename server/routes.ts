@@ -233,8 +233,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       });
 
-      let uploadPromise: Promise<string> | null = null;
+      let uploadHandle: { promise: Promise<string>; abort: () => void } | null = null;
       let hasFile = false;
+      let responseSent = false;
+      let fileTruncated = false;
 
       bb.on("file", (fieldname, file, info) => {
         const { filename, mimeType } = info;
@@ -244,37 +246,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const allowedMimeTypes = ['video/mp4', 'video/webm', 'video/ogg', 'video/quicktime'];
         if (!allowedMimeTypes.includes(mimeType)) {
           file.resume(); // Drain the stream
-          res.status(400).json({ message: "Invalid video format. Allowed: MP4, WebM, OGG, MOV" });
+          if (!responseSent) {
+            responseSent = true;
+            res.status(400).json({ message: "Invalid video format. Allowed: MP4, WebM, OGG, MOV" });
+          }
           return;
         }
 
-        // Stream directly to object storage
+        // Stream directly to object storage - get handle with abort capability
         const objectStorage = new ObjectStorageService();
-        uploadPromise = objectStorage.uploadStream(file, filename, mimeType, "videos");
+        uploadHandle = objectStorage.uploadStream(file, filename, mimeType, "videos");
+
+        // Check if file exceeds size limit - abort upload if so
+        file.on("limit", () => {
+          fileTruncated = true;
+          
+          // Abort the GCS upload to prevent partial file storage
+          if (uploadHandle) {
+            uploadHandle.abort();
+          }
+          
+          if (!responseSent) {
+            responseSent = true;
+            res.status(413).json({ message: "Video file too large. Maximum size: 500MB" });
+          }
+        });
       });
 
       bb.on("error", (error) => {
         console.error("Busboy error:", error);
-        if (!res.headersSent) {
+        if (!responseSent) {
+          responseSent = true;
           res.status(500).json({ message: "Upload failed" });
         }
       });
 
       bb.on("finish", async () => {
+        // Skip if response already sent (error case)
+        if (responseSent) {
+          return;
+        }
+
         try {
           if (!hasFile) {
+            responseSent = true;
             return res.status(400).json({ message: "No video file uploaded" });
           }
 
-          if (!uploadPromise) {
+          if (fileTruncated) {
+            responseSent = true;
+            return res.status(413).json({ message: "Video file too large. Maximum size: 500MB" });
+          }
+
+          if (!uploadHandle) {
+            responseSent = true;
             return res.status(400).json({ message: "Upload failed to start" });
           }
 
-          const fileUrl = await uploadPromise;
+          const fileUrl = await uploadHandle.promise;
+          responseSent = true;
           res.json({ url: fileUrl });
         } catch (error) {
           console.error("Video upload error:", error);
-          if (!res.headersSent) {
+          if (!responseSent) {
+            responseSent = true;
             res.status(500).json({ message: "Failed to upload video" });
           }
         }

@@ -159,12 +159,12 @@ export class ObjectStorageService {
     });
   }
 
-  async uploadStream(
+  uploadStream(
     stream: Readable,
     originalFilename: string,
     mimeType: string,
     folder: string = "uploads"
-  ): Promise<string> {
+  ): { promise: Promise<string>; abort: () => void } {
     const privateObjectDir = this.getPrivateObjectDir();
     const fileName = `${randomUUID()}-${originalFilename}`;
     const fullPath = `${privateObjectDir}/${folder}/${fileName}`;
@@ -180,7 +180,7 @@ export class ObjectStorageService {
       resumable: false,
     });
 
-    return new Promise((resolve, reject) => {
+    const promise = new Promise<string>((resolve, reject) => {
       blobStream.on("error", (err: Error) => {
         console.error("GCS upload stream error:", err);
         reject(err);
@@ -198,6 +198,14 @@ export class ObjectStorageService {
 
       stream.pipe(blobStream);
     });
+
+    const abort = () => {
+      stream.unpipe(blobStream);
+      blobStream.destroy();
+      stream.resume(); // Drain the stream
+    };
+
+    return { promise, abort };
   }
 
   async getObjectEntityFile(objectPath: string): Promise<File> {
