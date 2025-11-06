@@ -74,6 +74,12 @@ export const repProfiles = pgTable("rep_profiles", {
     preferredStructure?: string[];
   }>(),
   onboardingCompleted: integer("onboarding_completed").notNull().default(0),
+  // Job Matching Preferences (all nullable/optional - null means "All")
+  preferredStates: text("preferred_states").array(),
+  preferredIndustries: text("preferred_industries").array(),
+  minWeeklyEarnings: integer("min_weekly_earnings"),
+  compensationTypes: text("compensation_types").array(),
+  travelWillingness: text("travel_willingness"),
 });
 
 export const industryAchievements = pgTable("industry_achievements", {
@@ -123,6 +129,7 @@ export const opportunities = pgTable("opportunities", {
   orgName: text("org_name").notNull(),
   orgLogo: text("org_logo").notNull(),
   logoUrl: text("logo_url"),
+  industry: text("industry"),
   role: text("role").notNull(),
   location: jsonb("location").$type<{city: string; state: string}>().notNull(),
   duration: text("duration").notNull(),
