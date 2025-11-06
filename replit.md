@@ -87,6 +87,27 @@ RepLink is a modern web application designed to connect top sales representative
   - All sections responsive with mobile-first design (2 cols → 4-5 cols)
   - E2E tests verify public viewing and owner-only edit controls
 
+### Video Introduction Feature (November 2025)
+- **Rep Profile Video Uploads**:
+  - 60-second video introduction pitch for reps to showcase personality and sales style
+  - Displays above Field Gallery on account page and public profiles
+  - HTML5 video player with controls
+  - Placeholder with "Record Intro Video" CTA when no video exists
+- **Streaming Upload Implementation**:
+  - Busboy-based streaming upload (no memory buffering)
+  - Direct pipe from client upload → Busboy → Google Cloud Storage
+  - 500MB file size limit (supports high-quality video)
+  - Abort mechanism prevents partial file storage on oversized uploads
+  - Server memory stays constant regardless of file size
+  - HTTP 413 response for files exceeding limit
+  - Supported formats: MP4, WebM, OGG, QuickTime
+- **Technical Architecture**:
+  - `ObjectStorageService.uploadStream()` returns `{ promise, abort }` handle
+  - Abort function unpipes and destroys GCS stream
+  - Busboy `limit` event triggers abort and cleanup
+  - No double-response issues via `responseSent` flag
+  - Proper stream error handling and resource cleanup
+
 ## RepLink Platform Vision - 4 Phases
 
 ### Phase 1: Discovery & Opportunity Matching (Current)
