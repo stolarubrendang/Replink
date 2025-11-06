@@ -4,6 +4,7 @@ import { Link, useLocation } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
 import LoginDialog from "./auth/LoginDialog";
 import SignupDialog from "./auth/SignupDialog";
+import NotificationBell from "./NotificationBell";
 
 export default function Navigation() {
   const [location] = useLocation();
@@ -93,6 +94,7 @@ export default function Navigation() {
           <div className="flex items-center space-x-4">
             {user ? (
               <div className="flex items-center space-x-4">
+                <NotificationBell />
                 <div className="flex items-center space-x-2 text-[#F3F3F3]">
                   <User className="w-4 h-4" />
                   <span className="text-sm" data-testid="text-username">{user.displayName}</span>

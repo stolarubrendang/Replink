@@ -1,11 +1,13 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useLocation } from "wouter";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Navigation from "@/components/navigation";
 import { Button } from "@/components/ui/button";
-import { Edit, Eye, MessageSquare, Calendar, ExternalLink, Trophy, Award, Users, TrendingUp, DollarSign, Target, Video } from "lucide-react";
-import type { RepProfile, OrgProfile, IndustryAchievement, RepAward, FieldGallery, PartnerCompany, OrgRecord, Opportunity } from "@shared/schema";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Edit, Eye, MessageSquare, Calendar, ExternalLink, Trophy, Award, Users, TrendingUp, DollarSign, Target, Video, Clock, CheckCircle, XCircle } from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
+import type { RepProfile, OrgProfile, IndustryAchievement, RepAward, FieldGallery, PartnerCompany, OrgRecord, Opportunity, Application } from "@shared/schema";
 
 export default function Account() {
   const { user, repProfile: oldRepProfile, isLoading } = useAuth();
@@ -110,6 +112,22 @@ export default function Account() {
       return res.json();
     },
     enabled: !!user && user.role === "rep",
+  });
+
+  // Fetch applications for both rep and org views
+  type ApplicationWithDetails = Application & { 
+    opportunity?: Opportunity;
+    repProfile?: RepProfile;
+  };
+  
+  const { data: applications = [] } = useQuery<ApplicationWithDetails[]>({
+    queryKey: ["/api/applications"],
+    queryFn: async () => {
+      const res = await fetch("/api/applications", { credentials: "include" });
+      if (!res.ok) return [];
+      return res.json();
+    },
+    enabled: !!user,
   });
 
   if (isLoading) {
@@ -335,50 +353,103 @@ export default function Account() {
               </div>
             </div>
 
-            {/* Right Column - Opportunities */}
+            {/* Right Column - Opportunities & Applications */}
             <div className="space-y-6">
               <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-6">
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-xl font-bold text-[#F3F3F3] poster-head">Opportunities</h2>
-                  <span className="text-[#9ca3af] text-xs">{activeOpportunities.length} Active</span>
-                </div>
-                {activeOpportunities.length > 0 ? (
-                  <div className="space-y-3">
-                    {activeOpportunities.map((opp) => (
-                      <div key={opp.id} className="bg-[#0B0B0C] border border-[#333] rounded-lg p-4">
-                        <div className="flex items-start justify-between mb-2">
-                          <div className="flex items-center gap-2">
-                            <div className="w-2 h-2 bg-[#28D1B4] rounded-full"></div>
-                            <span className="text-[#F3F3F3] font-bold text-sm poster-head">
-                              {opp.location.city}, {opp.location.state}
-                            </span>
+                <Tabs defaultValue="postings" className="w-full">
+                  <TabsList className="grid w-full grid-cols-2 bg-[#0B0B0C] mb-4">
+                    <TabsTrigger value="postings" data-testid="tab-my-postings">
+                      My Postings
+                    </TabsTrigger>
+                    <TabsTrigger value="applications" data-testid="tab-applications-received">
+                      Applications ({applications.length})
+                    </TabsTrigger>
+                  </TabsList>
+
+                  <TabsContent value="postings" className="mt-0">
+                    <div className="flex items-center justify-between mb-4">
+                      <span className="text-[#9ca3af] text-xs">{activeOpportunities.length} Active</span>
+                    </div>
+                    {activeOpportunities.length > 0 ? (
+                      <div className="space-y-3">
+                        {activeOpportunities.map((opp) => (
+                          <div key={opp.id} className="bg-[#0B0B0C] border border-[#333] rounded-lg p-4">
+                            <div className="flex items-start justify-between mb-2">
+                              <div className="flex items-center gap-2">
+                                <div className="w-2 h-2 bg-[#28D1B4] rounded-full"></div>
+                                <span className="text-[#F3F3F3] font-bold text-sm poster-head">
+                                  {opp.location.city}, {opp.location.state}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="text-[#F3F3F3] font-bold mb-1">{opp.role}</div>
+                            <div className="text-[#28D1B4] text-lg font-bold poster-num mb-2">
+                              {opp.avgEarnings}/week
+                            </div>
+                            <div className="flex items-center gap-2 text-[#9ca3af] text-xs">
+                              <span>{opp.duration}</span>
+                              <span>•</span>
+                              <span>{opp.availableSpots} seats left</span>
+                            </div>
                           </div>
-                        </div>
-                        <div className="text-[#F3F3F3] font-bold mb-1">{opp.role}</div>
-                        <div className="text-[#28D1B4] text-lg font-bold poster-num mb-2">
-                          {opp.avgEarnings}/week
-                        </div>
-                        <div className="flex items-center gap-2 text-[#9ca3af] text-xs">
-                          <span>{opp.duration}</span>
-                          <span>•</span>
-                          <span>{opp.availableSpots} seats left</span>
-                        </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-8 text-[#9ca3af]">
-                    <p className="mb-3">No active opportunities</p>
-                    <Button 
-                      onClick={() => setLocation("/create-opportunity")}
-                      className="bg-[#FF5F1F] hover:bg-[#FF5F1F]/80"
-                      size="sm"
-                      data-testid="button-create-opportunity"
-                    >
-                      Create One
-                    </Button>
-                  </div>
-                )}
+                    ) : (
+                      <div className="text-center py-8 text-[#9ca3af]">
+                        <p className="mb-3">No active opportunities</p>
+                        <Button 
+                          onClick={() => setLocation("/create-opportunity")}
+                          className="bg-[#FF5F1F] hover:bg-[#FF5F1F]/80"
+                          size="sm"
+                          data-testid="button-create-opportunity"
+                        >
+                          Create One
+                        </Button>
+                      </div>
+                    )}
+                  </TabsContent>
+
+                  <TabsContent value="applications" className="mt-0">
+                    {applications.length > 0 ? (
+                      <div className="space-y-3">
+                        {applications.map((app) => (
+                          <div key={app.id} className="bg-[#0B0B0C] border border-[#333] rounded-lg p-4">
+                            <div className="flex items-start justify-between mb-2">
+                              <div>
+                                <div className="text-[#F3F3F3] font-bold text-sm poster-head mb-1">
+                                  Representative
+                                </div>
+                                <div className="text-[#9ca3af] text-xs">
+                                  {app.opportunity?.role}
+                                </div>
+                              </div>
+                              <span className={`text-xs px-2 py-1 rounded ${
+                                app.status === "pending" ? "bg-yellow-500/20 text-yellow-500" :
+                                app.status === "accepted" ? "bg-[#28D1B4]/20 text-[#28D1B4]" :
+                                "bg-red-500/20 text-red-500"
+                              }`}>
+                                {app.status}
+                              </span>
+                            </div>
+                            {app.coverMessage && (
+                              <p className="text-[#9ca3af] text-xs mb-2 line-clamp-2">
+                                {app.coverMessage}
+                              </p>
+                            )}
+                            <div className="flex items-center gap-2 text-[#9ca3af] text-xs">
+                              <Clock className="w-3 h-3" />
+                              <span>{formatDistanceToNow(new Date(app.appliedAt), { addSuffix: true })}</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center py-8 text-[#9ca3af]">
+                        <p>No applications yet</p>
+                      </div>
+                    )}
+                  </TabsContent>
+                </Tabs>
               </div>
             </div>
           </div>
@@ -616,67 +687,128 @@ export default function Account() {
             </div>
           </div>
 
-          {/* Right Column - Opportunities */}
+          {/* Right Column - Opportunities & Applications */}
           <div className="space-y-6">
             <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-bold text-[#F3F3F3] poster-head">Opportunities</h2>
-                <span className="text-[#9ca3af] text-xs">Top Matches</span>
-              </div>
-              {matchedOpportunities.length > 0 ? (
-                <div className="space-y-3">
-                  {matchedOpportunities.slice(0, 5).map((opp) => (
-                    <div key={opp.id} className="bg-[#0B0B0C] border border-[#333] rounded-lg p-4">
-                      <div className="flex items-start justify-between mb-2">
-                        <div className="flex items-center gap-2">
-                          <div className="w-2 h-2 bg-[#28D1B4] rounded-full"></div>
-                          <span className="text-[#F3F3F3] font-bold text-sm poster-head">
-                            {opp.location.city}, {opp.location.state}
-                          </span>
+              <Tabs defaultValue="matches" className="w-full">
+                <TabsList className="grid w-full grid-cols-2 bg-[#0B0B0C] mb-4">
+                  <TabsTrigger value="matches" data-testid="tab-available-opportunities">
+                    Available
+                  </TabsTrigger>
+                  <TabsTrigger value="applications" data-testid="tab-my-applications">
+                    My Applications ({applications.length})
+                  </TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="matches" className="mt-0">
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="text-[#9ca3af] text-xs">Top Matches</span>
+                  </div>
+                  {matchedOpportunities.length > 0 ? (
+                    <div className="space-y-3">
+                      {matchedOpportunities.slice(0, 5).map((opp) => (
+                        <div key={opp.id} className="bg-[#0B0B0C] border border-[#333] rounded-lg p-4">
+                          <div className="flex items-start justify-between mb-2">
+                            <div className="flex items-center gap-2">
+                              <div className="w-2 h-2 bg-[#28D1B4] rounded-full"></div>
+                              <span className="text-[#F3F3F3] font-bold text-sm poster-head">
+                                {opp.location.city}, {opp.location.state}
+                              </span>
+                            </div>
+                            {opp.matchScore !== undefined && (
+                              <span className={`text-xs font-bold px-2 py-1 rounded ${
+                                opp.matchScore >= 80 ? "bg-[#28D1B4]/20 text-[#28D1B4]" :
+                                opp.matchScore >= 60 ? "bg-yellow-500/20 text-yellow-500" :
+                                "bg-[#9ca3af]/20 text-[#9ca3af]"
+                              }`} data-testid="badge-match-score">
+                                {opp.matchScore}% match
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[#F3F3F3] font-bold mb-1">{opp.role}</div>
+                          <div className="text-[#28D1B4] text-lg font-bold poster-num mb-2">
+                            {opp.avgEarnings}/week
+                          </div>
+                          <div className="flex items-center gap-2 text-[#9ca3af] text-xs mb-3">
+                            <span>{opp.duration}</span>
+                            <span>•</span>
+                            <span>{opp.availableSpots} seats left</span>
+                          </div>
+                          <Button 
+                            className="w-full bg-[#28D1B4] hover:bg-[#28D1B4]/80 text-white"
+                            size="sm"
+                            onClick={() => setLocation("/opportunities")}
+                            data-testid="button-apply-opportunity"
+                          >
+                            Apply
+                          </Button>
                         </div>
-                        {opp.matchScore !== undefined && (
-                          <span className={`text-xs font-bold px-2 py-1 rounded ${
-                            opp.matchScore >= 80 ? "bg-[#28D1B4]/20 text-[#28D1B4]" :
-                            opp.matchScore >= 60 ? "bg-yellow-500/20 text-yellow-500" :
-                            "bg-[#9ca3af]/20 text-[#9ca3af]"
-                          }`} data-testid="badge-match-score">
-                            {opp.matchScore}% match
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[#F3F3F3] font-bold mb-1">{opp.role}</div>
-                      <div className="text-[#28D1B4] text-lg font-bold poster-num mb-2">
-                        {opp.avgEarnings}/week
-                      </div>
-                      <div className="flex items-center gap-2 text-[#9ca3af] text-xs mb-3">
-                        <span>{opp.duration}</span>
-                        <span>•</span>
-                        <span>{opp.availableSpots} seats left</span>
-                      </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8 text-[#9ca3af]">
+                      <p className="mb-3">No opportunities available</p>
                       <Button 
-                        className="w-full bg-[#28D1B4] hover:bg-[#28D1B4]/80 text-white"
-                        size="sm"
                         onClick={() => setLocation("/opportunities")}
-                        data-testid="button-apply-opportunity"
+                        className="bg-[#28D1B4] hover:bg-[#28D1B4]/80"
+                        size="sm"
+                        data-testid="button-browse-opportunities"
                       >
-                        Apply
+                        Browse All
                       </Button>
                     </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-8 text-[#9ca3af]">
-                  <p className="mb-3">No opportunities available</p>
-                  <Button 
-                    onClick={() => setLocation("/opportunities")}
-                    className="bg-[#28D1B4] hover:bg-[#28D1B4]/80"
-                    size="sm"
-                    data-testid="button-browse-opportunities"
-                  >
-                    Browse All
-                  </Button>
-                </div>
-              )}
+                  )}
+                </TabsContent>
+
+                <TabsContent value="applications" className="mt-0">
+                  {applications.length > 0 ? (
+                    <div className="space-y-3">
+                      {applications.map((app) => (
+                        <div key={app.id} className="bg-[#0B0B0C] border border-[#333] rounded-lg p-4">
+                          <div className="flex items-start justify-between mb-2">
+                            <div>
+                              <div className="text-[#F3F3F3] font-bold text-sm poster-head mb-1">
+                                {app.opportunity?.orgName || "Organization"}
+                              </div>
+                              <div className="text-[#9ca3af] text-xs">
+                                {app.opportunity?.role}
+                              </div>
+                            </div>
+                            <span className={`text-xs px-2 py-1 rounded ${
+                              app.status === "pending" ? "bg-yellow-500/20 text-yellow-500" :
+                              app.status === "accepted" ? "bg-[#28D1B4]/20 text-[#28D1B4]" :
+                              "bg-red-500/20 text-red-500"
+                            }`}>
+                              {app.status}
+                            </span>
+                          </div>
+                          {app.opportunity && (
+                            <div className="text-[#28D1B4] text-lg font-bold poster-num mb-2">
+                              {app.opportunity.avgEarnings}/week
+                            </div>
+                          )}
+                          <div className="flex items-center gap-2 text-[#9ca3af] text-xs">
+                            <Clock className="w-3 h-3" />
+                            <span>{formatDistanceToNow(new Date(app.appliedAt), { addSuffix: true })}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8 text-[#9ca3af]">
+                      <p className="mb-3">No applications yet</p>
+                      <Button 
+                        onClick={() => setLocation("/opportunities")}
+                        className="bg-[#28D1B4] hover:bg-[#28D1B4]/80"
+                        size="sm"
+                        data-testid="button-browse-opportunities"
+                      >
+                        Browse Opportunities
+                      </Button>
+                    </div>
+                  )}
+                </TabsContent>
+              </Tabs>
             </div>
           </div>
         </div>

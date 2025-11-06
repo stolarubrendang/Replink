@@ -917,6 +917,187 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Application routes
+  app.post("/api/applications", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      if (user.role !== "rep") {
+        return res.status(403).json({ message: "Only reps can submit applications" });
+      }
+
+      const { opportunityId, coverMessage, includeVideo, availableStartDate } = req.body;
+
+      // Get opportunity to verify it exists and get org info
+      const opportunity = await storage.getOpportunityById(opportunityId);
+      if (!opportunity) {
+        return res.status(404).json({ message: "Opportunity not found" });
+      }
+
+      // Check application limit (max 3 per opportunity)
+      const existingApplications = await storage.getApplicationsByRepAndOpportunity(user.id, opportunityId);
+      if (existingApplications.length >= 3) {
+        return res.status(400).json({ message: "Maximum 3 applications per opportunity reached" });
+      }
+
+      // Create application
+      const application = await storage.createApplication({
+        repId: user.id,
+        opportunityId,
+        orgId: opportunity.orgUserId!,
+        status: "pending",
+        coverMessage: coverMessage || null,
+        includeVideo: includeVideo ? 1 : 0,
+        availableStartDate: availableStartDate || null,
+      });
+
+      // Create notification for org
+      await storage.createNotification({
+        userId: opportunity.orgUserId!,
+        type: "application_received",
+        title: "New Application Received",
+        message: `${user.displayName} applied to ${opportunity.role} position`,
+        read: 0,
+        relatedId: application.id,
+      });
+
+      // TODO: Send email notification to org
+      
+      res.json(application);
+    } catch (error) {
+      console.error("Application creation error:", error);
+      res.status(500).json({ message: "Failed to create application" });
+    }
+  });
+
+  app.get("/api/applications", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      
+      if (user.role === "rep") {
+        // Get applications submitted by this rep
+        const applications = await storage.getApplicationsByRep(user.id);
+        res.json(applications);
+      } else {
+        // Get applications received by this org
+        const applications = await storage.getApplicationsByOrg(user.id);
+        res.json(applications);
+      }
+    } catch (error) {
+      console.error("Failed to get applications:", error);
+      res.status(500).json({ message: "Failed to get applications" });
+    }
+  });
+
+  app.get("/api/applications/count/:opportunityId", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      if (user.role !== "rep") {
+        return res.json({ count: 0 });
+      }
+
+      const applications = await storage.getApplicationsByRepAndOpportunity(user.id, req.params.opportunityId);
+      res.json({ count: applications.length });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get application count" });
+    }
+  });
+
+  app.patch("/api/applications/:id/status", requireOrg, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const { status } = req.body;
+
+      if (!["pending", "under_review", "interview_requested", "accepted", "declined"].includes(status)) {
+        return res.status(400).json({ message: "Invalid status" });
+      }
+
+      // Get application and verify ownership
+      const application = await storage.getApplicationById(req.params.id);
+      if (!application) {
+        return res.status(404).json({ message: "Application not found" });
+      }
+
+      if (application.orgId !== user.id) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      // Update status
+      const updated = await storage.updateApplicationStatus(req.params.id, status);
+
+      // Create notification for rep
+      await storage.createNotification({
+        userId: application.repId,
+        type: "status_update",
+        title: "Application Status Updated",
+        message: `Your application status changed to: ${status.replace("_", " ")}`,
+        read: 0,
+        relatedId: application.id,
+      });
+
+      // TODO: Send email notification to rep
+
+      res.json(updated);
+    } catch (error) {
+      console.error("Failed to update application status:", error);
+      res.status(500).json({ message: "Failed to update application status" });
+    }
+  });
+
+  // Notification routes
+  app.get("/api/notifications", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const notifications = await storage.getNotificationsByUser(user.id);
+      res.json(notifications);
+    } catch (error) {
+      console.error("Failed to get notifications:", error);
+      res.status(500).json({ message: "Failed to get notifications" });
+    }
+  });
+
+  app.get("/api/notifications/unread-count", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const count = await storage.getUnreadNotificationCount(user.id);
+      res.json({ count });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get unread count" });
+    }
+  });
+
+  app.patch("/api/notifications/:id/read", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      
+      // Get notification and verify ownership
+      const notification = await storage.getNotificationById(req.params.id);
+      if (!notification) {
+        return res.status(404).json({ message: "Notification not found" });
+      }
+
+      if (notification.userId !== user.id) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      const updated = await storage.markNotificationAsRead(req.params.id);
+      res.json(updated);
+    } catch (error) {
+      console.error("Failed to mark notification as read:", error);
+      res.status(500).json({ message: "Failed to mark notification as read" });
+    }
+  });
+
+  app.patch("/api/notifications/mark-all-read", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      await storage.markAllNotificationsAsRead(user.id);
+      res.json({ message: "All notifications marked as read" });
+    } catch (error) {
+      console.error("Failed to mark all as read:", error);
+      res.status(500).json({ message: "Failed to mark all as read" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;

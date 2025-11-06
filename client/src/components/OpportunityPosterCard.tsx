@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { MapPin, Calendar, Clock, ChevronLeft, ChevronRight, CheckCircle, FileText, X, Building2 } from "lucide-react";
 import { Link } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/contexts/AuthContext";
 import type { Opportunity } from "@shared/schema";
 import {
   Dialog,
@@ -10,6 +12,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import ApplicationModal from "./ApplicationModal";
 
 type OpportunityWithScore = Opportunity & { matchScore?: number };
 
@@ -19,14 +22,30 @@ interface OpportunityPosterCardProps {
 }
 
 export default function OpportunityPosterCard({ opportunity, brand }: OpportunityPosterCardProps) {
+  const { user } = useAuth();
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [showProofDialog, setShowProofDialog] = useState(false);
+  const [showApplicationModal, setShowApplicationModal] = useState(false);
   const availabilityPercentage = (opportunity.availableSpots / opportunity.totalSpots) * 100;
   const isFillingFast = availabilityPercentage < 25;
 
   // Brand colors with fallbacks to site defaults
   const primaryColor = brand?.primary || "#FF5F1F";
   const accentColor = brand?.accent || "#28D1B4";
+
+  // Get application count for this opportunity
+  const { data: applicationCountData } = useQuery<{ count: number }>({
+    queryKey: [`/api/applications/count/${opportunity.id}`],
+    queryFn: async () => {
+      const res = await fetch(`/api/applications/count/${opportunity.id}`, { credentials: "include" });
+      if (!res.ok) return { count: 0 };
+      return res.json();
+    },
+    enabled: !!user && user.role === "rep",
+  });
+
+  const applicationCount = applicationCountData?.count || 0;
+  const hasApplied = applicationCount > 0;
   
   // Format location object to string
   const locationString = typeof opportunity.location === 'string' 
@@ -267,15 +286,36 @@ export default function OpportunityPosterCard({ opportunity, brand }: Opportunit
           )}
           
           {/* Apply Now CTA */}
-          <button 
-            className="w-full px-4 py-3 rounded-md hover:opacity-90 poster-head tracking-wide transition-opacity uppercase text-[#0B0B0C]"
-            style={{ backgroundColor: accentColor }}
-            data-testid={`button-apply-${opportunity.id}`}
-          >
-            APPLY NOW
-          </button>
+          {user && user.role === "rep" && (
+            <button 
+              onClick={() => setShowApplicationModal(true)}
+              className="w-full px-4 py-3 rounded-md hover:opacity-90 poster-head tracking-wide transition-opacity uppercase text-[#0B0B0C] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              style={{ backgroundColor: hasApplied ? "#28D1B4" : accentColor }}
+              data-testid={`button-apply-${opportunity.id}`}
+              disabled={applicationCount >= 3}
+            >
+              {hasApplied ? (
+                <>
+                  <CheckCircle className="w-5 h-5" />
+                  <span>APPLIED ({applicationCount}/3)</span>
+                </>
+              ) : (
+                <span>APPLY NOW</span>
+              )}
+            </button>
+          )}
         </div>
       </div>
+
+      {/* Application Modal */}
+      {user && user.role === "rep" && (
+        <ApplicationModal
+          opportunity={opportunity}
+          open={showApplicationModal}
+          onOpenChange={setShowApplicationModal}
+          applicationCount={applicationCount}
+        />
+      )}
     </div>
   );
 }

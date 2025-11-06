@@ -20,6 +20,10 @@ import {
   type InsertPartnerCompany,
   type OrgRecord,
   type InsertOrgRecord,
+  type Application,
+  type InsertApplication,
+  type Notification,
+  type InsertNotification,
   users, 
   orgProfiles, 
   repProfiles, 
@@ -31,13 +35,15 @@ import {
   repAwards,
   fieldGallery,
   partnerCompanies,
-  orgRecords
+  orgRecords,
+  applications,
+  notifications
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
 import { drizzle } from "drizzle-orm/neon-http";
 import { neon } from "@neondatabase/serverless";
-import { eq } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
 
 export interface IStorage {
   // User management
@@ -89,9 +95,26 @@ export interface IStorage {
   getHeroSlides(): Promise<HeroSlide[]>;
   getOpportunities(): Promise<Opportunity[]>;
   getOpportunitiesByOrg(orgUserId: string): Promise<Opportunity[]>;
+  getOpportunityById(id: string): Promise<Opportunity | undefined>;
   createOpportunity(opportunity: InsertOpportunity): Promise<Opportunity>;
   getRecognitions(): Promise<Recognition[]>;
   getOrgHighlights(): Promise<OrgHighlight[]>;
+  
+  // Applications
+  createApplication(application: InsertApplication): Promise<Application>;
+  getApplicationById(id: string): Promise<Application | undefined>;
+  getApplicationsByRep(repId: string): Promise<Application[]>;
+  getApplicationsByOrg(orgId: string): Promise<Application[]>;
+  getApplicationsByRepAndOpportunity(repId: string, opportunityId: string): Promise<Application[]>;
+  updateApplicationStatus(id: string, status: string): Promise<Application>;
+  
+  // Notifications
+  createNotification(notification: InsertNotification): Promise<Notification>;
+  getNotificationById(id: string): Promise<Notification | undefined>;
+  getNotificationsByUser(userId: string): Promise<Notification[]>;
+  getUnreadNotificationCount(userId: string): Promise<number>;
+  markNotificationAsRead(id: string): Promise<Notification>;
+  markAllNotificationsAsRead(userId: string): Promise<void>;
 }
 
 export class MemStorage implements IStorage {
@@ -954,6 +977,102 @@ export class DbStorage implements IStorage {
 
   async deleteOrgRecord(id: string): Promise<void> {
     await db.delete(orgRecords).where(eq(orgRecords.id, id));
+  }
+
+  // Opportunity methods
+  async getOpportunityById(id: string): Promise<Opportunity | undefined> {
+    const result = await db.select().from(opportunities).where(eq(opportunities.id, id));
+    return result[0];
+  }
+
+  // Application methods
+  async createApplication(insertApp: InsertApplication): Promise<Application> {
+    const result = await db.insert(applications).values(insertApp).returning();
+    return result[0];
+  }
+
+  async getApplicationById(id: string): Promise<Application | undefined> {
+    const result = await db.select().from(applications).where(eq(applications.id, id));
+    return result[0];
+  }
+
+  async getApplicationsByRep(repId: string): Promise<Application[]> {
+    const result = await db.select().from(applications).where(eq(applications.repId, repId));
+    return result;
+  }
+
+  async getApplicationsByOrg(orgId: string): Promise<Application[]> {
+    const result = await db.select().from(applications).where(eq(applications.orgId, orgId));
+    return result;
+  }
+
+  async getApplicationsByRepAndOpportunity(repId: string, opportunityId: string): Promise<Application[]> {
+    const result = await db.select().from(applications)
+      .where(and(
+        eq(applications.repId, repId),
+        eq(applications.opportunityId, opportunityId)
+      ));
+    return result;
+  }
+
+  async updateApplicationStatus(id: string, status: string): Promise<Application> {
+    const result = await db
+      .update(applications)
+      .set({ status, updatedAt: new Date().toISOString() })
+      .where(eq(applications.id, id))
+      .returning();
+    
+    if (!result[0]) {
+      throw new Error("Application not found");
+    }
+    return result[0];
+  }
+
+  // Notification methods
+  async createNotification(insertNotif: InsertNotification): Promise<Notification> {
+    const result = await db.insert(notifications).values(insertNotif).returning();
+    return result[0];
+  }
+
+  async getNotificationById(id: string): Promise<Notification | undefined> {
+    const result = await db.select().from(notifications).where(eq(notifications.id, id));
+    return result[0];
+  }
+
+  async getNotificationsByUser(userId: string): Promise<Notification[]> {
+    const result = await db.select().from(notifications)
+      .where(eq(notifications.userId, userId))
+      .orderBy(desc(notifications.createdAt));
+    return result;
+  }
+
+  async getUnreadNotificationCount(userId: string): Promise<number> {
+    const result = await db.select().from(notifications)
+      .where(and(
+        eq(notifications.userId, userId),
+        eq(notifications.read, 0)
+      ));
+    return result.length;
+  }
+
+  async markNotificationAsRead(id: string): Promise<Notification> {
+    const result = await db
+      .update(notifications)
+      .set({ read: 1 })
+      .where(eq(notifications.id, id))
+      .returning();
+    
+    if (!result[0]) {
+      throw new Error("Notification not found");
+    }
+    return result[0];
+  }
+
+  async markAllNotificationsAsRead(userId: string): Promise<void> {
+    await db
+      .update(notifications)
+      .set({ read: 1 })
+      .where(eq(notifications.userId, userId));
   }
 }
 
