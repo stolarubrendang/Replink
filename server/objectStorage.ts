@@ -213,7 +213,10 @@ export class ObjectStorageService {
       throw new ObjectNotFoundError();
     }
 
-    const parts = objectPath.slice(1).split("/");
+    // Decode URL-encoded characters (like spaces encoded as %20)
+    const decodedPath = decodeURIComponent(objectPath);
+    
+    const parts = decodedPath.slice(1).split("/");
     if (parts.length < 2) {
       throw new ObjectNotFoundError();
     }
