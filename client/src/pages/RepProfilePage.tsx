@@ -2,7 +2,7 @@ import { useParams, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import Navigation from "@/components/navigation";
 import { Button } from "@/components/ui/button";
-import { Edit, Eye, Users, TrendingUp, DollarSign, Trophy, Award, Target, ExternalLink } from "lucide-react";
+import { Edit, Eye, Users, TrendingUp, DollarSign, Trophy, Award, Target, ExternalLink, Video } from "lucide-react";
 import type { RepProfile, IndustryAchievement, RepAward, FieldGallery, Opportunity, User } from "@shared/schema";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -231,6 +231,44 @@ export default function RepProfilePage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Left Column */}
           <div className="lg:col-span-2 space-y-6">
+            {/* Video Introduction */}
+            <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-bold text-[#F3F3F3] poster-head">Video Introduction</h2>
+                <span className="text-[#9ca3af] text-xs flex items-center gap-1">
+                  <Video className="w-3 h-3" />
+                  60 sec max
+                </span>
+              </div>
+              {repProfile?.introVideoUrl ? (
+                <div className="relative aspect-video rounded-lg overflow-hidden bg-[#0B0B0C] border border-[#333]">
+                  <video 
+                    controls 
+                    className="w-full h-full"
+                    data-testid="video-intro"
+                  >
+                    <source src={repProfile.introVideoUrl} type="video/mp4" />
+                    Your browser does not support the video tag.
+                  </video>
+                </div>
+              ) : (
+                <div className="text-center py-12 text-[#9ca3af] border-2 border-dashed border-[#333] rounded-lg">
+                  <Video className="w-12 h-12 mx-auto mb-3 text-[#28D1B4]" />
+                  <p className="mb-2 font-medium">No intro video yet</p>
+                  <p className="text-sm mb-4">Record a 60-second pitch about your sales style</p>
+                  {isOwner && (
+                    <Button 
+                      onClick={() => setLocation("/profile/edit")}
+                      className="bg-[#28D1B4] hover:bg-[#28D1B4]/80"
+                      data-testid="button-add-video"
+                    >
+                      Record Intro Video
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
+
             {/* Field Gallery */}
             <div className="bg-[#1a1a1a] border border-[#333] rounded-xl p-6">
               <div className="flex items-center justify-between mb-4">
