@@ -11,8 +11,10 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
+type OpportunityWithScore = Opportunity & { matchScore?: number };
+
 interface OpportunityPosterCardProps {
-  opportunity: Opportunity;
+  opportunity: OpportunityWithScore;
   brand?: { primary: string; accent: string; logo?: string; bgImage?: string };
 }
 
@@ -72,7 +74,20 @@ export default function OpportunityPosterCard({ opportunity, brand }: Opportunit
             )}
             <h3 className="poster-head text-lg text-[#F3F3F3] uppercase">{opportunity.orgName}</h3>
           </div>
-          {hasVerification && (
+          <div className="flex items-center gap-2">
+            {opportunity.matchScore !== undefined && (
+              <span 
+                className={`text-xs font-bold px-2 py-1 rounded ${
+                  opportunity.matchScore >= 80 ? "bg-[#28D1B4]/20 text-[#28D1B4] border border-[#28D1B4]/40" :
+                  opportunity.matchScore >= 60 ? "bg-yellow-500/20 text-yellow-500 border border-yellow-500/40" :
+                  "bg-[#9ca3af]/20 text-[#9ca3af] border border-[#9ca3af]/40"
+                }`}
+                data-testid={`match-score-${opportunity.id}`}
+              >
+                {opportunity.matchScore}% match
+              </span>
+            )}
+            {hasVerification && (
             <Dialog open={showProofDialog} onOpenChange={setShowProofDialog}>
               <DialogTrigger asChild>
                 <button 
@@ -120,7 +135,8 @@ export default function OpportunityPosterCard({ opportunity, brand }: Opportunit
                 </DialogContent>
               )}
             </Dialog>
-          )}
+            )}
+          </div>
         </div>
 
         {/* Role Title */}

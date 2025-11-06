@@ -6,7 +6,7 @@ import multer from "multer";
 import busboy from "busboy";
 import { storage } from "./storage";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
-import { insertUserSchema, insertOrgProfileSchema, insertOpportunitySchema, type User } from "@shared/schema";
+import { insertUserSchema, insertOrgProfileSchema, insertOpportunitySchema, type User, type Opportunity } from "@shared/schema";
 import { z } from "zod";
 
 const upload = multer({ storage: multer.memoryStorage() });
@@ -170,6 +170,106 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(opportunities);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch opportunities" });
+    }
+  });
+
+  // Helper function to calculate match score between rep preferences and opportunity
+  function calculateMatchScore(
+    repPreferences: {
+      preferredStates: string[] | null;
+      preferredIndustries: string[] | null;
+      compensationTypes: string[] | null;
+      minWeeklyEarnings: number | null;
+      travelWillingness: string | null;
+    },
+    opportunity: Opportunity
+  ): number {
+    let totalWeight = 0;
+    let matchedWeight = 0;
+
+    // State matching (weight: 30)
+    if (repPreferences.preferredStates && repPreferences.preferredStates.length > 0) {
+      totalWeight += 30;
+      if (opportunity.location && repPreferences.preferredStates.includes(opportunity.location.state)) {
+        matchedWeight += 30;
+      }
+    }
+
+    // Industry matching (weight: 30)
+    if (repPreferences.preferredIndustries && repPreferences.preferredIndustries.length > 0) {
+      totalWeight += 30;
+      if (opportunity.industry && repPreferences.preferredIndustries.includes(opportunity.industry)) {
+        matchedWeight += 30;
+      }
+    }
+
+    // Compensation type matching (weight: 20)
+    if (repPreferences.compensationTypes && repPreferences.compensationTypes.length > 0) {
+      totalWeight += 20;
+      if (opportunity.compPlan && repPreferences.compensationTypes.includes(opportunity.compPlan)) {
+        matchedWeight += 20;
+      }
+    }
+
+    // Minimum weekly earnings (weight: 20)
+    if (repPreferences.minWeeklyEarnings) {
+      totalWeight += 20;
+      // Parse avgEarnings from opportunity (e.g., "$1,200-$1,500/wk" -> 1200)
+      const earningsMatch = opportunity.avgEarnings.match(/\$?([\d,]+)/);
+      if (earningsMatch) {
+        const opportunityEarnings = parseInt(earningsMatch[1].replace(/,/g, ""));
+        if (opportunityEarnings >= repPreferences.minWeeklyEarnings) {
+          matchedWeight += 20;
+        }
+      }
+    }
+
+    // If no preferences are set, it's a 100% match (show all opportunities)
+    if (totalWeight === 0) {
+      return 100;
+    }
+
+    return Math.round((matchedWeight / totalWeight) * 100);
+  }
+
+  // Matched opportunities endpoint for reps
+  app.get("/api/opportunities/matches", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      
+      // Only reps can get matched opportunities
+      if (user.role !== "rep") {
+        return res.status(403).json({ message: "Only reps can access matched opportunities" });
+      }
+
+      // Get rep profile with preferences
+      const repProfile = await storage.getRepProfile(user.id);
+      if (!repProfile) {
+        return res.status(404).json({ message: "Rep profile not found" });
+      }
+
+      // Get all opportunities
+      const allOpportunities = await storage.getOpportunities();
+
+      // Calculate match score for each opportunity
+      const opportunitiesWithScores = allOpportunities.map((opp) => ({
+        ...opp,
+        matchScore: calculateMatchScore({
+          preferredStates: repProfile.preferredStates,
+          preferredIndustries: repProfile.preferredIndustries,
+          compensationTypes: repProfile.compensationTypes,
+          minWeeklyEarnings: repProfile.minWeeklyEarnings,
+          travelWillingness: repProfile.travelWillingness,
+        }, opp)
+      }));
+
+      // Sort by match score (highest first)
+      opportunitiesWithScores.sort((a, b) => b.matchScore - a.matchScore);
+
+      res.json(opportunitiesWithScores);
+    } catch (error) {
+      console.error("Error getting matched opportunities:", error);
+      res.status(500).json({ message: "Failed to fetch matched opportunities" });
     }
   });
 

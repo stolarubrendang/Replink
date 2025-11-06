@@ -3,6 +3,9 @@ import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import OpportunityFilterBar from "@/components/OpportunityFilterBar";
 import OpportunityPosterCard from "@/components/OpportunityPosterCard";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { useAuth } from "@/contexts/AuthContext";
 import type { Opportunity } from "@shared/schema";
 
 interface FilterState {
@@ -13,6 +16,8 @@ interface FilterState {
   benefits: string;
 }
 
+type OpportunityWithScore = Opportunity & { matchScore?: number };
+
 export default function OpportunitiesPage() {
   const [filters, setFilters] = useState<FilterState>({
     location: "",
@@ -21,9 +26,20 @@ export default function OpportunitiesPage() {
     duration: "",
     benefits: ""
   });
-
-  const { data: opportunities = [], isLoading } = useQuery<Opportunity[]>({
-    queryKey: ["/api/opportunities"],
+  
+  const [showOnlyMatches, setShowOnlyMatches] = useState(false);
+  const { user } = useAuth();
+  
+  // Conditionally fetch all opportunities or matched opportunities
+  const endpoint = showOnlyMatches && user?.role === "rep" ? "/api/opportunities/matches" : "/api/opportunities";
+  const { data: opportunities = [], isLoading } = useQuery<OpportunityWithScore[]>({
+    queryKey: [endpoint],
+    queryFn: async () => {
+      const res = await fetch(endpoint, { credentials: "include" });
+      if (!res.ok) return [];
+      return res.json();
+    },
+    enabled: !showOnlyMatches || user?.role === "rep", // Only allow matches for logged-in reps
   });
 
   const filteredOpportunities = useMemo(() => {
@@ -94,6 +110,25 @@ export default function OpportunitiesPage() {
           </motion.div>
         </div>
       </section>
+
+      {/* Match Filter Toggle (Rep Only) */}
+      {user?.role === "rep" && (
+        <section className="py-4 bg-[#0B0B0C] border-b border-[#1a1a1a]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex items-center justify-end gap-3">
+              <Label htmlFor="show-matches" className="text-[#F3F3F3] text-sm">
+                Show only my matches
+              </Label>
+              <Switch
+                id="show-matches"
+                checked={showOnlyMatches}
+                onCheckedChange={setShowOnlyMatches}
+                data-testid="switch-show-matches"
+              />
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Filter Bar */}
       <OpportunityFilterBar onFiltersChange={setFilters} />

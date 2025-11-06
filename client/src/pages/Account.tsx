@@ -89,7 +89,7 @@ export default function Account() {
     enabled: !!user && user.role === "org",
   });
 
-  // Fetch opportunities for preview
+  // Fetch opportunities for preview (org users)
   const { data: opportunities = [] } = useQuery<Opportunity[]>({
     queryKey: ["/api/opportunities"],
     queryFn: async () => {
@@ -97,7 +97,19 @@ export default function Account() {
       if (!res.ok) return [];
       return res.json();
     },
-    enabled: !!user,
+    enabled: !!user && user.role === "org",
+  });
+  
+  // Fetch matched opportunities for rep users
+  type OpportunityWithScore = Opportunity & { matchScore?: number };
+  const { data: matchedOpportunities = [] } = useQuery<OpportunityWithScore[]>({
+    queryKey: ["/api/opportunities/matches"],
+    queryFn: async () => {
+      const res = await fetch("/api/opportunities/matches", { credentials: "include" });
+      if (!res.ok) return [];
+      return res.json();
+    },
+    enabled: !!user && user.role === "rep",
   });
 
   if (isLoading) {
@@ -379,7 +391,7 @@ export default function Account() {
   const topAchievements = achievements.slice(0, 4);
   const topAwards = awards.slice(0, 4);
   const galleryPhotos = gallery.slice(0, 8);
-  const matchedOpportunities = opportunities.slice(0, 3);
+  // matchedOpportunities is now fetched directly from /api/opportunities/matches (see line 108)
 
   return (
     <div className="min-h-screen bg-[#0B0B0C]" data-testid="account-page">
@@ -613,7 +625,7 @@ export default function Account() {
               </div>
               {matchedOpportunities.length > 0 ? (
                 <div className="space-y-3">
-                  {matchedOpportunities.map((opp) => (
+                  {matchedOpportunities.slice(0, 5).map((opp) => (
                     <div key={opp.id} className="bg-[#0B0B0C] border border-[#333] rounded-lg p-4">
                       <div className="flex items-start justify-between mb-2">
                         <div className="flex items-center gap-2">
@@ -622,6 +634,15 @@ export default function Account() {
                             {opp.location.city}, {opp.location.state}
                           </span>
                         </div>
+                        {opp.matchScore !== undefined && (
+                          <span className={`text-xs font-bold px-2 py-1 rounded ${
+                            opp.matchScore >= 80 ? "bg-[#28D1B4]/20 text-[#28D1B4]" :
+                            opp.matchScore >= 60 ? "bg-yellow-500/20 text-yellow-500" :
+                            "bg-[#9ca3af]/20 text-[#9ca3af]"
+                          }`} data-testid="badge-match-score">
+                            {opp.matchScore}% match
+                          </span>
+                        )}
                       </div>
                       <div className="text-[#F3F3F3] font-bold mb-1">{opp.role}</div>
                       <div className="text-[#28D1B4] text-lg font-bold poster-num mb-2">

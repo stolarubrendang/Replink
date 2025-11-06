@@ -56,6 +56,39 @@ const AWARD_TYPES = [
   "Other"
 ];
 
+const INDUSTRIES = [
+  "Pest Control",
+  "Solar",
+  "Roofing",
+  "Security",
+  "Telecommunications",
+  "HVAC",
+  "Windows/Siding",
+  "Landscaping",
+  "Cleaning Services",
+  "Other"
+];
+
+const US_STATES = [
+  "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA",
+  "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD",
+  "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ",
+  "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC",
+  "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY"
+];
+
+const COMPENSATION_TYPES = [
+  "Commission Only",
+  "Base + Commission",
+  "Hourly"
+];
+
+const TRAVEL_OPTIONS = [
+  "Local Only",
+  "Regional",
+  "National"
+];
+
 export default function RepProfileEditor() {
   const [basicStats, setBasicStats] = useState<BasicStatsData>({
     introVideoUrl: null,
@@ -68,6 +101,18 @@ export default function RepProfileEditor() {
   const [achievements, setAchievements] = useState<AchievementFormData[]>([]);
   const [awards, setAwards] = useState<AwardFormData[]>([]);
   const [galleryPhotos, setGalleryPhotos] = useState<GalleryFormData[]>([]);
+  
+  // Job Preferences state
+  const [jobPreferences, setJobPreferences] = useState({
+    allStates: true,
+    preferredStates: [] as string[],
+    allIndustries: true,
+    preferredIndustries: [] as string[],
+    anyCompensation: true,
+    compensationTypes: [] as string[],
+    minWeeklyEarnings: null as number | null,
+    travelWillingness: null as string | null,
+  });
   
   const [videoUploadProgress, setVideoUploadProgress] = useState(0);
   const [isUploadingVideo, setIsUploadingVideo] = useState(false);
@@ -132,6 +177,18 @@ export default function RepProfileEditor() {
         doorsKnocked: repProfile.doorsKnocked,
         closeRate: repProfile.closeRate || "",
         isPublic: repProfile.isPublic === 1,
+      });
+      
+      // Populate job preferences
+      setJobPreferences({
+        allStates: !repProfile.preferredStates || repProfile.preferredStates.length === 0,
+        preferredStates: repProfile.preferredStates || [],
+        allIndustries: !repProfile.preferredIndustries || repProfile.preferredIndustries.length === 0,
+        preferredIndustries: repProfile.preferredIndustries || [],
+        anyCompensation: !repProfile.compensationTypes || repProfile.compensationTypes.length === 0,
+        compensationTypes: repProfile.compensationTypes || [],
+        minWeeklyEarnings: repProfile.minWeeklyEarnings,
+        travelWillingness: repProfile.travelWillingness,
       });
     }
   }, [repProfile]);
@@ -309,6 +366,12 @@ export default function RepProfileEditor() {
         closeRate: basicStats.closeRate || null,
         isPublic: basicStats.isPublic ? 1 : 0,
         awardsCount: awards.length,
+        // Job Preferences (null/empty means "All")
+        preferredStates: jobPreferences.allStates ? null : jobPreferences.preferredStates,
+        preferredIndustries: jobPreferences.allIndustries ? null : jobPreferences.preferredIndustries,
+        compensationTypes: jobPreferences.anyCompensation ? null : jobPreferences.compensationTypes,
+        minWeeklyEarnings: jobPreferences.minWeeklyEarnings,
+        travelWillingness: jobPreferences.travelWillingness,
       };
 
       // Use POST to create if profile doesn't exist, PUT to update if it does
@@ -542,7 +605,209 @@ export default function RepProfileEditor() {
           </div>
         </Card>
 
-        {/* Section 2: Industry Achievements */}
+        {/* Section 2: Job Preferences */}
+        <Card className="bg-[#1a1a1a] border-[#333] p-6 mb-6" data-testid="section-job-preferences">
+          <h2 className="poster-head text-2xl text-[#F3F3F3] mb-2">JOB PREFERENCES</h2>
+          <p className="text-sm text-[#9ca3af] mb-6">
+            Set your job preferences to see better-matched opportunities. All preferences are optional - toggle "All" to skip any category.
+          </p>
+
+          {/* States Preference */}
+          <div className="mb-6 pb-6 border-b border-[#333]">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <Label className="text-[#F3F3F3] mb-1 block">Location Preferences</Label>
+                <p className="text-sm text-[#9ca3af]">
+                  {jobPreferences.allStates ? "Willing to work in all states" : `${jobPreferences.preferredStates.length} states selected`}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Label htmlFor="all-states" className="text-[#F3F3F3]">All States</Label>
+                <Switch
+                  id="all-states"
+                  checked={jobPreferences.allStates}
+                  onCheckedChange={(checked) => setJobPreferences(prev => ({ ...prev, allStates: checked }))}
+                  data-testid="switch-all-states"
+                />
+              </div>
+            </div>
+            {!jobPreferences.allStates && (
+              <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2">
+                {US_STATES.map(state => (
+                  <button
+                    key={state}
+                    type="button"
+                    onClick={() => {
+                      const isSelected = jobPreferences.preferredStates.includes(state);
+                      setJobPreferences(prev => ({
+                        ...prev,
+                        preferredStates: isSelected
+                          ? prev.preferredStates.filter(s => s !== state)
+                          : [...prev.preferredStates, state]
+                      }));
+                    }}
+                    className={`px-2 py-1 rounded text-sm font-medium transition-colors ${
+                      jobPreferences.preferredStates.includes(state)
+                        ? "bg-[#28D1B4] text-[#0B0B0C]"
+                        : "bg-[#0B0B0C] text-[#F3F3F3] border border-[#333] hover:border-[#28D1B4]"
+                    }`}
+                    data-testid={`button-state-${state.toLowerCase()}`}
+                  >
+                    {state}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Industries Preference */}
+          <div className="mb-6 pb-6 border-b border-[#333]">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <Label className="text-[#F3F3F3] mb-1 block">Industry Preferences</Label>
+                <p className="text-sm text-[#9ca3af]">
+                  {jobPreferences.allIndustries ? "Open to all industries" : `${jobPreferences.preferredIndustries.length} industries selected`}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Label htmlFor="all-industries" className="text-[#F3F3F3]">All Industries</Label>
+                <Switch
+                  id="all-industries"
+                  checked={jobPreferences.allIndustries}
+                  onCheckedChange={(checked) => setJobPreferences(prev => ({ ...prev, allIndustries: checked }))}
+                  data-testid="switch-all-industries"
+                />
+              </div>
+            </div>
+            {!jobPreferences.allIndustries && (
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+                {INDUSTRIES.map(industry => (
+                  <button
+                    key={industry}
+                    type="button"
+                    onClick={() => {
+                      const isSelected = jobPreferences.preferredIndustries.includes(industry);
+                      setJobPreferences(prev => ({
+                        ...prev,
+                        preferredIndustries: isSelected
+                          ? prev.preferredIndustries.filter(i => i !== industry)
+                          : [...prev.preferredIndustries, industry]
+                      }));
+                    }}
+                    className={`px-3 py-2 rounded text-sm font-medium transition-colors ${
+                      jobPreferences.preferredIndustries.includes(industry)
+                        ? "bg-[#28D1B4] text-[#0B0B0C]"
+                        : "bg-[#0B0B0C] text-[#F3F3F3] border border-[#333] hover:border-[#28D1B4]"
+                    }`}
+                    data-testid={`button-industry-${industry.toLowerCase().replace(/\//g, '-').replace(/\s+/g, '-')}`}
+                  >
+                    {industry}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Compensation Preference */}
+          <div className="mb-6 pb-6 border-b border-[#333]">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <Label className="text-[#F3F3F3] mb-1 block">Compensation Structure</Label>
+                <p className="text-sm text-[#9ca3af]">
+                  {jobPreferences.anyCompensation ? "Any compensation type" : `${jobPreferences.compensationTypes.length} types selected`}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Label htmlFor="any-compensation" className="text-[#F3F3F3]">Any Type</Label>
+                <Switch
+                  id="any-compensation"
+                  checked={jobPreferences.anyCompensation}
+                  onCheckedChange={(checked) => setJobPreferences(prev => ({ ...prev, anyCompensation: checked }))}
+                  data-testid="switch-any-compensation"
+                />
+              </div>
+            </div>
+            {!jobPreferences.anyCompensation && (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                {COMPENSATION_TYPES.map(type => (
+                  <button
+                    key={type}
+                    type="button"
+                    onClick={() => {
+                      const isSelected = jobPreferences.compensationTypes.includes(type);
+                      setJobPreferences(prev => ({
+                        ...prev,
+                        compensationTypes: isSelected
+                          ? prev.compensationTypes.filter(t => t !== type)
+                          : [...prev.compensationTypes, type]
+                      }));
+                    }}
+                    className={`px-3 py-2 rounded text-sm font-medium transition-colors ${
+                      jobPreferences.compensationTypes.includes(type)
+                        ? "bg-[#28D1B4] text-[#0B0B0C]"
+                        : "bg-[#0B0B0C] text-[#F3F3F3] border border-[#333] hover:border-[#28D1B4]"
+                    }`}
+                    data-testid={`button-compensation-${type.toLowerCase().replace(/\s+/g, '-')}`}
+                  >
+                    {type}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Min Weekly Earnings */}
+          <div className="mb-6 pb-6 border-b border-[#333]">
+            <Label htmlFor="min-weekly-earnings" className="text-[#F3F3F3] mb-2 block">
+              Minimum Weekly Earnings (Optional)
+            </Label>
+            <div className="relative">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9ca3af]">$</span>
+              <Input
+                id="min-weekly-earnings"
+                type="number"
+                value={jobPreferences.minWeeklyEarnings || ""}
+                onChange={(e) => setJobPreferences(prev => ({ 
+                  ...prev, 
+                  minWeeklyEarnings: e.target.value ? parseInt(e.target.value) : null 
+                }))}
+                placeholder="800"
+                className="bg-[#0B0B0C] border-[#333] text-[#F3F3F3] pl-7"
+                data-testid="input-min-weekly-earnings"
+              />
+            </div>
+            <p className="text-xs text-[#9ca3af] mt-1">
+              Leave blank to see all opportunities regardless of earnings
+            </p>
+          </div>
+
+          {/* Travel Willingness */}
+          <div>
+            <Label htmlFor="travel-willingness" className="text-[#F3F3F3] mb-2 block">
+              Travel Willingness (Optional)
+            </Label>
+            <Select
+              value={jobPreferences.travelWillingness || undefined}
+              onValueChange={(value) => setJobPreferences(prev => ({ ...prev, travelWillingness: value || null }))}
+            >
+              <SelectTrigger className="bg-[#0B0B0C] border-[#333] text-[#F3F3F3]" data-testid="select-travel-willingness">
+                <SelectValue placeholder="Select travel preference (optional)" />
+              </SelectTrigger>
+              <SelectContent>
+                {TRAVEL_OPTIONS.map(option => (
+                  <SelectItem key={option} value={option}>
+                    {option}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-[#9ca3af] mt-1">
+              Leave blank to see all opportunities regardless of travel requirements
+            </p>
+          </div>
+        </Card>
+
+        {/* Section 3: Industry Achievements */}
         <Card className="bg-[#1a1a1a] border-[#333] p-6 mb-6" data-testid="section-achievements">
           <div className="flex items-center justify-between mb-6">
             <h2 className="poster-head text-2xl text-[#F3F3F3]">INDUSTRY ACHIEVEMENTS</h2>
