@@ -169,6 +169,38 @@ export const orgHighlights = pgTable("org_highlights", {
   accentColor: text("accent_color").notNull(),
 });
 
+export const applications = pgTable("applications", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  repId: varchar("rep_id").notNull().references(() => users.id),
+  opportunityId: varchar("opportunity_id").notNull().references(() => opportunities.id),
+  orgId: varchar("org_id").notNull().references(() => users.id),
+  status: text("status").notNull().default("pending"), // pending, under_review, interview_requested, accepted, declined
+  coverMessage: text("cover_message"),
+  includeVideo: integer("include_video").notNull().default(0),
+  availableStartDate: text("available_start_date"),
+  appliedAt: text("applied_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+
+export const notifications = pgTable("notifications", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  type: text("type").notNull(), // application_received, status_update, etc.
+  title: text("title").notNull(),
+  message: text("message").notNull(),
+  read: integer("read").notNull().default(0),
+  relatedId: varchar("related_id"), // applicationId or opportunityId
+  createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+
+export const applicationSettings = pgTable("application_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  opportunityId: varchar("opportunity_id").notNull().references(() => opportunities.id),
+  customQuestion: text("custom_question"),
+  requireVideo: integer("require_video").notNull().default(0),
+  autoResponseMessage: text("auto_response_message"),
+});
+
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
 });
@@ -217,6 +249,21 @@ export const insertOrgRecordSchema = createInsertSchema(orgRecords).omit({
   id: true,
 });
 
+export const insertApplicationSchema = createInsertSchema(applications).omit({
+  id: true,
+  appliedAt: true,
+  updatedAt: true,
+});
+
+export const insertNotificationSchema = createInsertSchema(notifications).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertApplicationSettingsSchema = createInsertSchema(applicationSettings).omit({
+  id: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 
@@ -252,3 +299,12 @@ export type InsertPartnerCompany = z.infer<typeof insertPartnerCompanySchema>;
 
 export type OrgRecord = typeof orgRecords.$inferSelect;
 export type InsertOrgRecord = z.infer<typeof insertOrgRecordSchema>;
+
+export type Application = typeof applications.$inferSelect;
+export type InsertApplication = z.infer<typeof insertApplicationSchema>;
+
+export type Notification = typeof notifications.$inferSelect;
+export type InsertNotification = z.infer<typeof insertNotificationSchema>;
+
+export type ApplicationSettings = typeof applicationSettings.$inferSelect;
+export type InsertApplicationSettings = z.infer<typeof insertApplicationSettingsSchema>;
