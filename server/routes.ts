@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import passport from "passport";
 import bcrypt from "bcryptjs";
 import multer from "multer";
+import busboy from "busboy";
 import { storage } from "./storage";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { insertUserSchema, insertOrgProfileSchema, insertOpportunitySchema, type User } from "@shared/schema";
@@ -221,32 +222,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Video upload endpoint with validation
-  app.post("/api/upload/video", requireAuth, upload.single("video"), async (req, res) => {
+  // Video upload endpoint with streaming (no memory buffering)
+  app.post("/api/upload/video", requireAuth, async (req, res) => {
     try {
-      if (!req.file) {
-        return res.status(400).json({ message: "No video file uploaded" });
-      }
+      const bb = busboy({ 
+        headers: req.headers,
+        limits: {
+          fileSize: 500 * 1024 * 1024, // 500MB limit
+          files: 1
+        }
+      });
 
-      // Validate file type
-      const allowedMimeTypes = ['video/mp4', 'video/webm', 'video/ogg', 'video/quicktime'];
-      if (!allowedMimeTypes.includes(req.file.mimetype)) {
-        return res.status(400).json({ message: "Invalid video format. Allowed: MP4, WebM, OGG, MOV" });
-      }
+      let uploadPromise: Promise<string> | null = null;
+      let hasFile = false;
 
-      // Validate file size (max 100MB)
-      const maxSize = 100 * 1024 * 1024;
-      if (req.file.size > maxSize) {
-        return res.status(400).json({ message: "Video file too large. Maximum size: 100MB" });
-      }
+      bb.on("file", (fieldname, file, info) => {
+        const { filename, mimeType } = info;
+        hasFile = true;
 
-      const objectStorage = new ObjectStorageService();
-      const fileUrl = await objectStorage.uploadFile(req.file, "videos");
-      
-      res.json({ url: fileUrl });
+        // Validate file type
+        const allowedMimeTypes = ['video/mp4', 'video/webm', 'video/ogg', 'video/quicktime'];
+        if (!allowedMimeTypes.includes(mimeType)) {
+          file.resume(); // Drain the stream
+          res.status(400).json({ message: "Invalid video format. Allowed: MP4, WebM, OGG, MOV" });
+          return;
+        }
+
+        // Stream directly to object storage
+        const objectStorage = new ObjectStorageService();
+        uploadPromise = objectStorage.uploadStream(file, filename, mimeType, "videos");
+      });
+
+      bb.on("error", (error) => {
+        console.error("Busboy error:", error);
+        if (!res.headersSent) {
+          res.status(500).json({ message: "Upload failed" });
+        }
+      });
+
+      bb.on("finish", async () => {
+        try {
+          if (!hasFile) {
+            return res.status(400).json({ message: "No video file uploaded" });
+          }
+
+          if (!uploadPromise) {
+            return res.status(400).json({ message: "Upload failed to start" });
+          }
+
+          const fileUrl = await uploadPromise;
+          res.json({ url: fileUrl });
+        } catch (error) {
+          console.error("Video upload error:", error);
+          if (!res.headersSent) {
+            res.status(500).json({ message: "Failed to upload video" });
+          }
+        }
+      });
+
+      req.pipe(bb);
     } catch (error) {
       console.error("Video upload error:", error);
-      res.status(500).json({ message: "Failed to upload video" });
+      if (!res.headersSent) {
+        res.status(500).json({ message: "Failed to upload video" });
+      }
     }
   });
 
