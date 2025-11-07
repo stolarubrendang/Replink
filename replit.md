@@ -31,6 +31,9 @@ RepLink utilizes a modern, engaging card-based layout with a strong emphasis on 
 - **Public Profiles**: Dedicated public profiles for organizations and representatives mirroring the account page design, displaying key metrics, galleries, and accomplishments.
 - **Account Page Redesign**: Card-based layouts for both organization and representative accounts, showcasing relevant metrics, galleries (team/field photos), and accomplishments.
 - **Rep Job Preferences**: Flexible preference settings including location, industry, compensation, minimum earnings, and travel willingness, used by the smart matching algorithm.
+- **Application System**: Reps can apply up to 3 times per opportunity through ApplicationModal, which displays match scores, optional video introduction toggle, cover messages, and available start dates. Applications are tracked with status (pending, under_review, interview_requested, accepted, declined).
+- **Notification System**: Real-time notifications delivered through NotificationBell component with unread badge counter. Orgs receive notifications when reps apply; reps will receive notifications for status changes (planned). Dropdown interface displays notification history with timestamps.
+- **Application Management**: Organizations view received applications in their Account page Applications tab, showing applicant details, status, cover messages, and application timestamps. Accept/Reject functionality planned for next iteration.
 
 ### System Design Choices
 - **Full-stack TypeScript**: Ensures type safety across the entire application.
