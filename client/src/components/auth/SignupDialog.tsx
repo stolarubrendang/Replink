@@ -54,7 +54,7 @@ export default function SignupDialog({ open, onOpenChange, onSwitchToLogin }: Si
       username: "",
       password: "",
       displayName: "",
-      role: "rep",
+      role: undefined as any, // Force user to select role
       companyName: "",
       accentColor: "#28D1B4",
     },

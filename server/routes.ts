@@ -65,10 +65,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       // Create org profile if role is org
-      if (data.role === "org" && data.companyName) {
+      if (data.role === "org") {
         await storage.createOrgProfile({
           userId: user.id,
-          companyName: data.companyName,
+          companyName: data.companyName || data.displayName, // Use displayName as fallback
           logo: data.logo || null,
           accentColor: data.accentColor || "#28D1B4",
         });
@@ -933,6 +933,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Opportunity not found" });
       }
 
+      console.log("Full opportunity object:", JSON.stringify(opportunity, null, 2));
+
+      // Verify opportunity has orgUserId
+      if (!opportunity.orgUserId) {
+        console.error("Opportunity missing orgUserId:", opportunity.id);
+        return res.status(500).json({ message: "Opportunity data is incomplete" });
+      }
+
       // Check application limit (max 3 per opportunity)
       const existingApplications = await storage.getApplicationsByRepAndOpportunity(user.id, opportunityId);
       if (existingApplications.length >= 3) {
@@ -940,25 +948,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Create application
-      const application = await storage.createApplication({
+      const appData = {
         repId: user.id,
         opportunityId,
-        orgId: opportunity.orgUserId!,
+        orgId: opportunity.orgUserId,
         status: "pending",
         coverMessage: coverMessage || null,
         includeVideo: includeVideo ? 1 : 0,
         availableStartDate: availableStartDate || null,
-      });
+      };
+      console.log("Creating application with data:", JSON.stringify(appData, null, 2));
+      const application = await storage.createApplication(appData);
+      console.log("Application created:", { id: application.id, repId: application.repId, orgId: application.orgId });
 
       // Create notification for org
-      await storage.createNotification({
-        userId: opportunity.orgUserId!,
+      console.log("Creating notification for org userId:", opportunity.orgUserId);
+      const notification = await storage.createNotification({
+        userId: opportunity.orgUserId,
         type: "application_received",
         title: "New Application Received",
         message: `${user.displayName} applied to ${opportunity.role} position`,
         read: 0,
         relatedId: application.id,
       });
+      console.log("Notification created successfully:", { id: notification.id, userId: notification.userId, type: notification.type });
 
       // TODO: Send email notification to org
       
@@ -972,14 +985,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/applications", requireAuth, async (req, res) => {
     try {
       const user = req.user as User;
+      console.log("Fetching applications for user:", { id: user.id, role: user.role, username: user.username });
       
       if (user.role === "rep") {
         // Get applications submitted by this rep
         const applications = await storage.getApplicationsByRep(user.id);
+        console.log("Found", applications.length, "applications for rep");
         res.json(applications);
       } else {
         // Get applications received by this org
+        console.log("Querying applications with orgId =", user.id);
         const applications = await storage.getApplicationsByOrg(user.id);
+        console.log("Found", applications.length, "applications for org");
+        if (applications.length > 0) {
+          console.log("Sample application:", applications[0]);
+        }
         res.json(applications);
       }
     } catch (error) {
@@ -1047,7 +1067,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/notifications", requireAuth, async (req, res) => {
     try {
       const user = req.user as User;
+      console.log("Fetching notifications for userId:", user.id, "username:", user.username);
       const notifications = await storage.getNotificationsByUser(user.id);
+      console.log("Found", notifications.length, "notifications");
+      if (notifications.length > 0) {
+        console.log("Sample notification:", notifications[0]);
+      }
       res.json(notifications);
     } catch (error) {
       console.error("Failed to get notifications:", error);
