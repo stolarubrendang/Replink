@@ -149,11 +149,16 @@ export default function Account() {
   // Mutation to update application status
   const updateApplicationStatus = useMutation({
     mutationFn: async ({ applicationId, status }: { applicationId: string; status: 'accepted' | 'declined' }) => {
-      return apiRequest(`/api/applications/${applicationId}/status`, {
+      const response = await fetch(`/api/applications/${applicationId}/status`, {
         method: 'PATCH',
         body: JSON.stringify({ status }),
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
       });
+      if (!response.ok) {
+        throw new Error('Failed to update application status');
+      }
+      return response.json();
     },
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ["/api/applications"] });

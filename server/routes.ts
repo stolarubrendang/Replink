@@ -975,7 +975,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       console.log("Notification created successfully:", { id: notification.id, userId: notification.userId, type: notification.type });
 
-      // TODO: Send email notification to org
+      // Send email notification to org
+      try {
+        const orgUser = await storage.getUserById(opportunity.orgUserId);
+        const repProfile = await storage.getRepProfileByUserId(user.id);
+        
+        if (orgUser) {
+          const { sendApplicationNotification } = await import("./services/emailService");
+          await sendApplicationNotification({
+            orgEmail: orgUser.email,
+            orgName: orgUser.displayName,
+            repName: user.displayName,
+            opportunityTitle: opportunity.role,
+            coverMessage: coverMessage || "",
+            matchScore: 85, // TODO: Calculate actual match score
+          });
+          console.log(`Sent application email to ${orgUser.email}`);
+        }
+      } catch (emailError) {
+        console.error("Failed to send application email:", emailError);
+        // Don't fail the request if email fails
+      }
       
       res.json(application);
     } catch (error) {
@@ -1056,7 +1076,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         relatedId: application.id,
       });
 
-      // TODO: Send email notification to rep
+      // Send email notification to rep for accepted/declined statuses
+      if (status === "accepted" || status === "declined") {
+        try {
+          const repUser = await storage.getUserById(application.repId);
+          const orgUser = await storage.getUserById(user.id);
+          const opportunity = await storage.getOpportunityById(application.opportunityId);
+          
+          if (repUser && orgUser && opportunity) {
+            const { sendStatusChangeNotification } = await import("./services/emailService");
+            await sendStatusChangeNotification({
+              repEmail: repUser.email,
+              repName: repUser.displayName,
+              opportunityTitle: opportunity.role,
+              orgName: orgUser.displayName,
+              status: status as 'accepted' | 'declined',
+            });
+            console.log(`Sent ${status} email to ${repUser.email}`);
+          }
+        } catch (emailError) {
+          console.error("Failed to send status change email:", emailError);
+          // Don't fail the request if email fails
+        }
+      }
 
       res.json(updated);
     } catch (error) {
