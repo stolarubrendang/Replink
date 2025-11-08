@@ -1008,6 +1008,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       console.log("Notification created successfully:", { id: notification.id, userId: notification.userId, type: notification.type });
 
+      // Create or get conversation for this application
+      try {
+        let conversation = await storage.getConversationByParticipants(user.id, opportunity.orgUserId, opportunityId);
+        if (!conversation) {
+          conversation = await storage.createConversation({
+            repId: user.id,
+            orgId: opportunity.orgUserId,
+            opportunityId,
+          });
+          console.log("Conversation created for application:", { conversationId: conversation.id });
+        } else {
+          console.log("Conversation already exists:", { conversationId: conversation.id });
+        }
+      } catch (conversationError) {
+        console.error("Failed to create conversation:", conversationError);
+        // Don't fail the request if conversation creation fails
+      }
+
       // Send email notification to org
       try {
         const orgUser = await storage.getUser(opportunity.orgUserId);
