@@ -24,6 +24,10 @@ import {
   type InsertApplication,
   type Notification,
   type InsertNotification,
+  type Conversation,
+  type InsertConversation,
+  type Message,
+  type InsertMessage,
   users, 
   orgProfiles, 
   repProfiles, 
@@ -37,7 +41,9 @@ import {
   partnerCompanies,
   orgRecords,
   applications,
-  notifications
+  notifications,
+  conversations,
+  messages
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
@@ -116,6 +122,19 @@ export interface IStorage {
   getUnreadNotificationCount(userId: string): Promise<number>;
   markNotificationAsRead(id: string): Promise<Notification>;
   markAllNotificationsAsRead(userId: string): Promise<void>;
+
+  // Conversations
+  createConversation(conversation: InsertConversation): Promise<Conversation>;
+  getConversationById(id: string): Promise<Conversation | undefined>;
+  getConversationsByUser(userId: string): Promise<Conversation[]>;
+  getConversationByParticipants(repId: string, orgId: string, opportunityId: string): Promise<Conversation | undefined>;
+  updateConversationLastMessage(id: string): Promise<Conversation>;
+
+  // Messages
+  createMessage(message: InsertMessage): Promise<Message>;
+  getMessagesByConversation(conversationId: string): Promise<Message[]>;
+  markMessageAsRead(id: string): Promise<Message>;
+  getUnreadMessageCount(conversationId: string, userId: string): Promise<number>;
 }
 
 export class MemStorage implements IStorage {
@@ -131,6 +150,10 @@ export class MemStorage implements IStorage {
   private fieldGalleryItems: Map<string, FieldGallery>;
   private partnerCompanies: Map<string, PartnerCompany>;
   private orgRecords: Map<string, OrgRecord>;
+  private applications: Map<string, Application>;
+  private notifications: Map<string, Notification>;
+  private conversations: Map<string, Conversation>;
+  private messages: Map<string, Message>;
 
   constructor() {
     this.users = new Map();
@@ -142,6 +165,10 @@ export class MemStorage implements IStorage {
     this.fieldGalleryItems = new Map();
     this.partnerCompanies = new Map();
     this.orgRecords = new Map();
+    this.applications = new Map();
+    this.notifications = new Map();
+    this.conversations = new Map();
+    this.messages = new Map();
     this.initializeData();
   }
 
@@ -704,6 +731,197 @@ export class MemStorage implements IStorage {
   async deleteOrgRecord(id: string): Promise<void> {
     this.orgRecords.delete(id);
   }
+
+  async getOpportunityById(id: string): Promise<Opportunity | undefined> {
+    return this.opportunities.find(opp => opp.id === id);
+  }
+
+  // Application methods
+  async createApplication(insertApp: InsertApplication): Promise<Application> {
+    const id = randomUUID();
+    const application: Application = {
+      id,
+      repId: insertApp.repId,
+      opportunityId: insertApp.opportunityId,
+      orgId: insertApp.orgId,
+      status: insertApp.status ?? "pending",
+      coverMessage: insertApp.coverMessage ?? null,
+      includeVideo: insertApp.includeVideo ?? 0,
+      availableStartDate: insertApp.availableStartDate ?? null,
+      appliedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    this.applications.set(id, application);
+    return application;
+  }
+
+  async getApplicationById(id: string): Promise<Application | undefined> {
+    return this.applications.get(id);
+  }
+
+  async getApplicationsByRep(repId: string): Promise<Application[]> {
+    return Array.from(this.applications.values()).filter(
+      (app) => app.repId === repId
+    );
+  }
+
+  async getApplicationsByOrg(orgId: string): Promise<Application[]> {
+    return Array.from(this.applications.values()).filter(
+      (app) => app.orgId === orgId
+    );
+  }
+
+  async getApplicationsByRepAndOpportunity(repId: string, opportunityId: string): Promise<Application[]> {
+    return Array.from(this.applications.values()).filter(
+      (app) => app.repId === repId && app.opportunityId === opportunityId
+    );
+  }
+
+  async updateApplicationStatus(id: string, status: string): Promise<Application> {
+    const existing = this.applications.get(id);
+    if (!existing) {
+      throw new Error("Application not found");
+    }
+    const updated: Application = { 
+      ...existing, 
+      status,
+      updatedAt: new Date().toISOString()
+    };
+    this.applications.set(id, updated);
+    return updated;
+  }
+
+  // Notification methods
+  async createNotification(insertNotif: InsertNotification): Promise<Notification> {
+    const id = randomUUID();
+    const notification: Notification = {
+      id,
+      userId: insertNotif.userId,
+      type: insertNotif.type,
+      title: insertNotif.title,
+      message: insertNotif.message,
+      read: insertNotif.read ?? 0,
+      relatedId: insertNotif.relatedId ?? null,
+      createdAt: new Date().toISOString(),
+    };
+    this.notifications.set(id, notification);
+    return notification;
+  }
+
+  async getNotificationById(id: string): Promise<Notification | undefined> {
+    return this.notifications.get(id);
+  }
+
+  async getNotificationsByUser(userId: string): Promise<Notification[]> {
+    return Array.from(this.notifications.values())
+      .filter((notif) => notif.userId === userId)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  async getUnreadNotificationCount(userId: string): Promise<number> {
+    return Array.from(this.notifications.values()).filter(
+      (notif) => notif.userId === userId && notif.read === 0
+    ).length;
+  }
+
+  async markNotificationAsRead(id: string): Promise<Notification> {
+    const existing = this.notifications.get(id);
+    if (!existing) {
+      throw new Error("Notification not found");
+    }
+    const updated: Notification = { ...existing, read: 1 };
+    this.notifications.set(id, updated);
+    return updated;
+  }
+
+  async markAllNotificationsAsRead(userId: string): Promise<void> {
+    Array.from(this.notifications.entries()).forEach(([id, notif]) => {
+      if (notif.userId === userId) {
+        this.notifications.set(id, { ...notif, read: 1 });
+      }
+    });
+  }
+
+  // Conversation methods
+  async createConversation(insertConv: InsertConversation): Promise<Conversation> {
+    const id = randomUUID();
+    const conversation: Conversation = {
+      id,
+      repId: insertConv.repId,
+      orgId: insertConv.orgId,
+      opportunityId: insertConv.opportunityId,
+      createdAt: new Date().toISOString(),
+      lastMessageAt: new Date().toISOString(),
+    };
+    this.conversations.set(id, conversation);
+    return conversation;
+  }
+
+  async getConversationById(id: string): Promise<Conversation | undefined> {
+    return this.conversations.get(id);
+  }
+
+  async getConversationsByUser(userId: string): Promise<Conversation[]> {
+    return Array.from(this.conversations.values())
+      .filter((conv) => conv.repId === userId || conv.orgId === userId)
+      .sort((a, b) => new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime());
+  }
+
+  async getConversationByParticipants(repId: string, orgId: string, opportunityId: string): Promise<Conversation | undefined> {
+    return Array.from(this.conversations.values()).find(
+      (conv) => conv.repId === repId && conv.orgId === orgId && conv.opportunityId === opportunityId
+    );
+  }
+
+  async updateConversationLastMessage(id: string): Promise<Conversation> {
+    const existing = this.conversations.get(id);
+    if (!existing) {
+      throw new Error("Conversation not found");
+    }
+    const updated: Conversation = { 
+      ...existing, 
+      lastMessageAt: new Date().toISOString()
+    };
+    this.conversations.set(id, updated);
+    return updated;
+  }
+
+  // Message methods
+  async createMessage(insertMsg: InsertMessage): Promise<Message> {
+    const id = randomUUID();
+    const message: Message = {
+      id,
+      conversationId: insertMsg.conversationId,
+      senderId: insertMsg.senderId,
+      content: insertMsg.content,
+      read: insertMsg.read ?? 0,
+      createdAt: new Date().toISOString(),
+    };
+    this.messages.set(id, message);
+    return message;
+  }
+
+  async getMessagesByConversation(conversationId: string): Promise<Message[]> {
+    return Array.from(this.messages.values())
+      .filter((msg) => msg.conversationId === conversationId)
+      .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+  }
+
+  async markMessageAsRead(id: string): Promise<Message> {
+    const existing = this.messages.get(id);
+    if (!existing) {
+      throw new Error("Message not found");
+    }
+    const updated: Message = { ...existing, read: 1 };
+    this.messages.set(id, updated);
+    return updated;
+  }
+
+  async getUnreadMessageCount(conversationId: string, userId: string): Promise<number> {
+    return Array.from(this.messages.values()).filter(
+      (msg) => msg.conversationId === conversationId && msg.senderId !== userId && msg.read === 0
+    ).length;
+  }
 }
 
 // Database connection setup
@@ -1091,6 +1309,95 @@ export class DbStorage implements IStorage {
       .update(notifications)
       .set({ read: 1 })
       .where(eq(notifications.userId, userId));
+  }
+
+  // Conversation methods
+  async createConversation(insertConv: InsertConversation): Promise<Conversation> {
+    const result = await db.insert(conversations).values(insertConv).returning();
+    return result[0];
+  }
+
+  async getConversationById(id: string): Promise<Conversation | undefined> {
+    const result = await db.select().from(conversations).where(eq(conversations.id, id));
+    return result[0];
+  }
+
+  async getConversationsByUser(userId: string): Promise<Conversation[]> {
+    const result = await db.select().from(conversations)
+      .where(and(
+        eq(conversations.repId, userId)
+      ))
+      .orderBy(desc(conversations.lastMessageAt));
+    
+    const result2 = await db.select().from(conversations)
+      .where(and(
+        eq(conversations.orgId, userId)
+      ))
+      .orderBy(desc(conversations.lastMessageAt));
+    
+    // Combine and sort by lastMessageAt
+    const combined = [...result, ...result2];
+    return combined.sort((a, b) => new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime());
+  }
+
+  async getConversationByParticipants(repId: string, orgId: string, opportunityId: string): Promise<Conversation | undefined> {
+    const result = await db.select().from(conversations)
+      .where(and(
+        eq(conversations.repId, repId),
+        eq(conversations.orgId, orgId),
+        eq(conversations.opportunityId, opportunityId)
+      ));
+    return result[0];
+  }
+
+  async updateConversationLastMessage(id: string): Promise<Conversation> {
+    const result = await db
+      .update(conversations)
+      .set({ lastMessageAt: new Date().toISOString() })
+      .where(eq(conversations.id, id))
+      .returning();
+    
+    if (!result[0]) {
+      throw new Error("Conversation not found");
+    }
+    return result[0];
+  }
+
+  // Message methods
+  async createMessage(insertMsg: InsertMessage): Promise<Message> {
+    const result = await db.insert(messages).values(insertMsg).returning();
+    return result[0];
+  }
+
+  async getMessagesByConversation(conversationId: string): Promise<Message[]> {
+    const result = await db.select().from(messages)
+      .where(eq(messages.conversationId, conversationId))
+      .orderBy(messages.createdAt);
+    return result;
+  }
+
+  async markMessageAsRead(id: string): Promise<Message> {
+    const result = await db
+      .update(messages)
+      .set({ read: 1 })
+      .where(eq(messages.id, id))
+      .returning();
+    
+    if (!result[0]) {
+      throw new Error("Message not found");
+    }
+    return result[0];
+  }
+
+  async getUnreadMessageCount(conversationId: string, userId: string): Promise<number> {
+    const result = await db.select().from(messages)
+      .where(and(
+        eq(messages.conversationId, conversationId),
+        eq(messages.read, 0)
+      ));
+    
+    // Filter out messages sent by the user
+    return result.filter(msg => msg.senderId !== userId).length;
   }
 }
 
