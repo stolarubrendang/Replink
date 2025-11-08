@@ -202,6 +202,24 @@ export const applicationSettings = pgTable("application_settings", {
   autoResponseMessage: text("auto_response_message"),
 });
 
+export const conversations = pgTable("conversations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  repId: varchar("rep_id").notNull().references(() => users.id),
+  orgId: varchar("org_id").notNull().references(() => users.id),
+  opportunityId: varchar("opportunity_id").notNull().references(() => opportunities.id),
+  createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  lastMessageAt: text("last_message_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+
+export const messages = pgTable("messages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  conversationId: varchar("conversation_id").notNull().references(() => conversations.id),
+  senderId: varchar("sender_id").notNull().references(() => users.id),
+  content: text("content").notNull(),
+  read: integer("read").notNull().default(0),
+  createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
 }).extend({
@@ -267,6 +285,17 @@ export const insertApplicationSettingsSchema = createInsertSchema(applicationSet
   id: true,
 });
 
+export const insertConversationSchema = createInsertSchema(conversations).omit({
+  id: true,
+  createdAt: true,
+  lastMessageAt: true,
+});
+
+export const insertMessageSchema = createInsertSchema(messages).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 
@@ -311,3 +340,9 @@ export type InsertNotification = z.infer<typeof insertNotificationSchema>;
 
 export type ApplicationSettings = typeof applicationSettings.$inferSelect;
 export type InsertApplicationSettings = z.infer<typeof insertApplicationSettingsSchema>;
+
+export type Conversation = typeof conversations.$inferSelect;
+export type InsertConversation = z.infer<typeof insertConversationSchema>;
+
+export type Message = typeof messages.$inferSelect;
+export type InsertMessage = z.infer<typeof insertMessageSchema>;
