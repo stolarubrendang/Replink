@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import Navigation from "@/components/navigation";
 import ConversationList from "@/components/ConversationList";
 import ThreadView from "@/components/ThreadView";
 import { conversationsData, messagesData, type Message } from "@/data/messages";
@@ -34,21 +35,24 @@ export default function MessagesPage() {
   };
 
   return (
-    <div className="h-screen bg-[#0B0B0C] flex flex-col" data-testid="messages-page">
-      {/* Mobile Header */}
-      <div className="lg:hidden bg-[#1a1a1a] border-b border-[#333] p-4 flex items-center justify-between">
-        <h1 className="poster-head text-xl text-[#F3F3F3]">MESSAGES</h1>
-        <button
-          onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-          className="p-2 text-[#F3F3F3] hover:text-[#FF5F1F] transition-colors"
-          data-testid="mobile-menu-toggle"
-        >
-          {isSidebarOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-        </button>
-      </div>
+    <div className="min-h-screen bg-[#0B0B0C]" data-testid="messages-page">
+      <Navigation />
+      
+      <div className="h-[calc(100vh-64px)] flex flex-col">
+        {/* Mobile Header */}
+        <div className="lg:hidden bg-[#1a1a1a] border-b border-[#333] p-4 flex items-center justify-between">
+          <h1 className="poster-head text-xl text-[#F3F3F3]">MESSAGES</h1>
+          <button
+            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+            className="p-2 text-[#F3F3F3] hover:text-[#FF5F1F] transition-colors"
+            data-testid="mobile-menu-toggle"
+          >
+            {isSidebarOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          </button>
+        </div>
 
-      {/* Main Layout */}
-      <div className="flex-1 flex relative">
+        {/* Main Layout */}
+        <div className="flex-1 flex relative">
         {/* Desktop Sidebar */}
         <div className="hidden lg:block">
           <ConversationList
@@ -95,6 +99,7 @@ export default function MessagesPage() {
           messages={threadMessages}
           onSendMessage={handleSendMessage}
         />
+        </div>
       </div>
     </div>
   );
