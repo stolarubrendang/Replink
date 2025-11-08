@@ -5,13 +5,29 @@ import { useQuery } from "@tanstack/react-query";
 import Navigation from "@/components/navigation";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Edit, Eye, MessageSquare, Calendar, ExternalLink, Trophy, Award, Users, TrendingUp, DollarSign, Target, Video, Clock, CheckCircle, XCircle } from "lucide-react";
+import { Edit, Eye, MessageSquare, Calendar, ExternalLink, Trophy, Award, Users, TrendingUp, DollarSign, Target, Video, Clock, CheckCircle, XCircle, Check, X } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { formatDistanceToNow } from "date-fns";
 import type { RepProfile, OrgProfile, IndustryAchievement, RepAward, FieldGallery, PartnerCompany, OrgRecord, Opportunity, Application } from "@shared/schema";
 
 export default function Account() {
   const { user, repProfile: oldRepProfile, isLoading } = useAuth();
   const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const [actionDialogOpen, setActionDialogOpen] = useState(false);
+  const [selectedApplication, setSelectedApplication] = useState<{id: string; action: 'accept' | 'decline'} | null>(null);
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -129,6 +145,50 @@ export default function Account() {
     },
     enabled: !!user,
   });
+
+  // Mutation to update application status
+  const updateApplicationStatus = useMutation({
+    mutationFn: async ({ applicationId, status }: { applicationId: string; status: 'accepted' | 'declined' }) => {
+      return apiRequest(`/api/applications/${applicationId}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+        headers: { 'Content-Type': 'application/json' },
+      });
+    },
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/applications"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/notifications"] });
+      toast({
+        title: variables.status === 'accepted' ? "Application Accepted" : "Application Declined",
+        description: variables.status === 'accepted' 
+          ? "The representative will be notified of your decision." 
+          : "The representative has been notified.",
+      });
+      setActionDialogOpen(false);
+      setSelectedApplication(null);
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update application status. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleApplicationAction = (applicationId: string, action: 'accept' | 'decline') => {
+    setSelectedApplication({ id: applicationId, action });
+    setActionDialogOpen(true);
+  };
+
+  const confirmApplicationAction = () => {
+    if (selectedApplication) {
+      updateApplicationStatus.mutate({
+        applicationId: selectedApplication.id,
+        status: selectedApplication.action === 'accept' ? 'accepted' : 'declined',
+      });
+    }
+  };
 
   if (isLoading) {
     return (
@@ -417,7 +477,7 @@ export default function Account() {
                             <div className="flex items-start justify-between mb-2">
                               <div>
                                 <div className="text-[#F3F3F3] font-bold text-sm poster-head mb-1">
-                                  Representative
+                                  {app.repProfile?.userId ? user?.displayName : "Representative"}
                                 </div>
                                 <div className="text-[#9ca3af] text-xs">
                                   {app.opportunity?.role}
@@ -427,18 +487,44 @@ export default function Account() {
                                 app.status === "pending" ? "bg-yellow-500/20 text-yellow-500" :
                                 app.status === "accepted" ? "bg-[#28D1B4]/20 text-[#28D1B4]" :
                                 "bg-red-500/20 text-red-500"
-                              }`}>
+                              }`} data-testid={`status-${app.id}`}>
                                 {app.status}
                               </span>
                             </div>
                             {app.coverMessage && (
-                              <p className="text-[#9ca3af] text-xs mb-2 line-clamp-2">
-                                {app.coverMessage}
+                              <p className="text-[#9ca3af] text-xs mb-3 line-clamp-2">
+                                "{app.coverMessage}"
                               </p>
                             )}
-                            <div className="flex items-center gap-2 text-[#9ca3af] text-xs">
-                              <Clock className="w-3 h-3" />
-                              <span>{formatDistanceToNow(new Date(app.appliedAt), { addSuffix: true })}</span>
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 text-[#9ca3af] text-xs">
+                                <Clock className="w-3 h-3" />
+                                <span>{formatDistanceToNow(new Date(app.appliedAt), { addSuffix: true })}</span>
+                              </div>
+                              {app.status === "pending" && (
+                                <div className="flex items-center gap-2">
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => handleApplicationAction(app.id, 'accept')}
+                                    className="h-8 px-3 bg-[#28D1B4]/10 hover:bg-[#28D1B4]/20 text-[#28D1B4] border border-[#28D1B4]/30"
+                                    data-testid={`button-accept-${app.id}`}
+                                  >
+                                    <Check className="w-4 h-4 mr-1" />
+                                    Accept
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => handleApplicationAction(app.id, 'decline')}
+                                    className="h-8 px-3 bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/30"
+                                    data-testid={`button-decline-${app.id}`}
+                                  >
+                                    <X className="w-4 h-4 mr-1" />
+                                    Decline
+                                  </Button>
+                                </div>
+                              )}
                             </div>
                           </div>
                         ))}
@@ -454,6 +540,39 @@ export default function Account() {
             </div>
           </div>
         </div>
+
+        <AlertDialog open={actionDialogOpen} onOpenChange={setActionDialogOpen}>
+          <AlertDialogContent className="bg-[#0B0B0C] border-[#333]">
+            <AlertDialogHeader>
+              <AlertDialogTitle className="text-[#F3F3F3] poster-head">
+                {selectedApplication?.action === 'accept' ? 'Accept Application' : 'Decline Application'}
+              </AlertDialogTitle>
+              <AlertDialogDescription className="text-[#9ca3af]">
+                {selectedApplication?.action === 'accept' 
+                  ? 'Are you sure you want to accept this application? The representative will be notified and can proceed with onboarding.'
+                  : 'Are you sure you want to decline this application? The representative will be notified of your decision.'}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel 
+                className="bg-transparent border-[#333] text-[#F3F3F3] hover:bg-[#1a1a1a]"
+                data-testid="button-cancel-action"
+              >
+                Cancel
+              </AlertDialogCancel>
+              <AlertDialogAction
+                onClick={confirmApplicationAction}
+                className={selectedApplication?.action === 'accept' 
+                  ? "bg-[#28D1B4] hover:bg-[#28D1B4]/80 text-white"
+                  : "bg-red-500 hover:bg-red-500/80 text-white"}
+                disabled={updateApplicationStatus.isPending}
+                data-testid="button-confirm-action"
+              >
+                {updateApplicationStatus.isPending ? 'Processing...' : selectedApplication?.action === 'accept' ? 'Accept' : 'Decline'}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     );
   }
