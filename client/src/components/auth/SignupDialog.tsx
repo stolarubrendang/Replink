@@ -29,6 +29,7 @@ import {
 const signupSchema = z.object({
   username: z.string().min(3, "Username must be at least 3 characters"),
   password: z.string().min(6, "Password must be at least 6 characters"),
+  email: z.string().email("Please enter a valid email address"),
   displayName: z.string().min(1, "Display name is required"),
   role: z.enum(["rep", "org"]),
   companyName: z.string().optional(),
@@ -53,6 +54,7 @@ export default function SignupDialog({ open, onOpenChange, onSwitchToLogin }: Si
     defaultValues: {
       username: "",
       password: "",
+      email: "",
       displayName: "",
       role: undefined as any, // Force user to select role
       companyName: "",
@@ -134,6 +136,28 @@ export default function SignupDialog({ open, onOpenChange, onSwitchToLogin }: Si
                       {...field}
                       className="w-full bg-[#F3F3F3]/5 border border-[#28D1B4]/20 rounded-lg px-4 py-3 text-[#F3F3F3] focus:border-[#28D1B4] focus:outline-none transition-colors"
                       data-testid="input-signup-username"
+                      disabled={isLoading}
+                    />
+                  </FormControl>
+                  <FormMessage className="text-[#FF5F1F]" />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="poster-head text-sm uppercase text-[#F3F3F3]/70 tracking-wider">
+                    Email
+                  </FormLabel>
+                  <FormControl>
+                    <input
+                      {...field}
+                      type="email"
+                      className="w-full bg-[#F3F3F3]/5 border border-[#28D1B4]/20 rounded-lg px-4 py-3 text-[#F3F3F3] focus:border-[#28D1B4] focus:outline-none transition-colors"
+                      data-testid="input-signup-email"
                       disabled={isLoading}
                     />
                   </FormControl>

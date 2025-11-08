@@ -9,6 +9,7 @@ export const users = pgTable("users", {
   passwordHash: text("password_hash").notNull(),
   role: text("role").notNull().$type<"rep" | "org">(),
   displayName: text("display_name").notNull(),
+  email: text("email").notNull().unique(),
 });
 
 export const orgProfiles = pgTable("org_profiles", {
@@ -203,6 +204,8 @@ export const applicationSettings = pgTable("application_settings", {
 
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
+}).extend({
+  email: z.string().email(),
 });
 
 export const insertOrgProfileSchema = createInsertSchema(orgProfiles).omit({

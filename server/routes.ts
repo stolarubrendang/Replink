@@ -38,6 +38,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const registerSchema = z.object({
         username: z.string().min(3),
         password: z.string().min(6),
+        email: z.string().email(),
         displayName: z.string().min(1),
         role: z.enum(["rep", "org"]),
         companyName: z.string().optional(),
@@ -60,6 +61,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const user = await storage.createUser({
         username: data.username,
         passwordHash,
+        email: data.email,
         role: data.role,
         displayName: data.displayName,
       });
