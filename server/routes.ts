@@ -1232,7 +1232,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const user = req.user as User;
       const conversations = await storage.getConversationsByUser(user.id);
-      res.json(conversations);
+      
+      // Enrich conversations with participant data and last message
+      // TODO: Further optimize by batch-fetching users and using a single query with joins
+      const enriched = await Promise.all(conversations.map(async (conv) => {
+        const rep = await storage.getUserById(conv.repId);
+        const org = await storage.getUserById(conv.orgId);
+        
+        // Get last message for this conversation (optimized to fetch only last message)
+        const lastMessage = await storage.getLastMessageByConversation(conv.id);
+        
+        // Get unread count for current user
+        const unreadCount = await storage.getUnreadMessageCount(conv.id, user.id);
+        
+        return {
+          ...conv,
+          rep,
+          org,
+          lastMessageContent: lastMessage?.content || "",
+          unreadCount
+        };
+      }));
+      
+      res.json(enriched);
     } catch (error) {
       console.error("Failed to get conversations:", error);
       res.status(500).json({ message: "Failed to get conversations" });

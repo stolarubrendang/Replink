@@ -133,6 +133,7 @@ export interface IStorage {
   // Messages
   createMessage(message: InsertMessage): Promise<Message>;
   getMessagesByConversation(conversationId: string): Promise<Message[]>;
+  getLastMessageByConversation(conversationId: string): Promise<Message | undefined>;
   markMessageAsRead(id: string): Promise<Message>;
   getUnreadMessageCount(conversationId: string, userId: string): Promise<number>;
 }
@@ -907,6 +908,13 @@ export class MemStorage implements IStorage {
       .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
   }
 
+  async getLastMessageByConversation(conversationId: string): Promise<Message | undefined> {
+    const allMessages = Array.from(this.messages.values())
+      .filter((msg) => msg.conversationId === conversationId)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    return allMessages[0];
+  }
+
   async markMessageAsRead(id: string): Promise<Message> {
     const existing = this.messages.get(id);
     if (!existing) {
@@ -1374,6 +1382,14 @@ export class DbStorage implements IStorage {
       .where(eq(messages.conversationId, conversationId))
       .orderBy(messages.createdAt);
     return result;
+  }
+
+  async getLastMessageByConversation(conversationId: string): Promise<Message | undefined> {
+    const result = await db.select().from(messages)
+      .where(eq(messages.conversationId, conversationId))
+      .orderBy(desc(messages.createdAt))
+      .limit(1);
+    return result[0];
   }
 
   async markMessageAsRead(id: string): Promise<Message> {

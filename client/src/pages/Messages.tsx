@@ -1,18 +1,102 @@
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import Navigation from "@/components/navigation";
 import ConversationList from "@/components/ConversationList";
 import ThreadView from "@/components/ThreadView";
-import { conversationsData, messagesData, type Message } from "@/data/messages";
+import type { Conversation, Message } from "@/data/messages";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import type { 
+  Conversation as DbConversation, 
+  Message as DbMessage,
+  User 
+} from "@shared/schema";
+
+// Transform database conversation to UI conversation
+function transformConversation(
+  dbConv: DbConversation & { rep?: User; org?: User; lastMessageContent?: string; unreadCount?: number },
+  currentUserId: string
+): Conversation {
+  // Determine the other participant
+  const isRep = dbConv.repId === currentUserId;
+  const otherParticipant = isRep ? dbConv.org : dbConv.rep;
+  
+  return {
+    id: dbConv.id,
+    participantName: otherParticipant?.displayName || "Unknown User",
+    participantOrg: "REPLINK", // TODO: Get from opportunity or org profile
+    avatar: otherParticipant?.avatar || "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=40&h=40&fit=crop&crop=face",
+    lastMessage: dbConv.lastMessageContent || "",
+    lastMessageTime: new Date(dbConv.lastMessageAt),
+    unreadCount: dbConv.unreadCount || 0,
+    isActive: false
+  };
+}
+
+// Transform database message to UI message
+function transformMessage(dbMsg: DbMessage, currentUserId: string): Message {
+  return {
+    id: dbMsg.id,
+    conversationId: dbMsg.conversationId,
+    senderId: dbMsg.senderId,
+    content: dbMsg.content,
+    timestamp: new Date(dbMsg.createdAt),
+    isUser: dbMsg.senderId === currentUserId
+  };
+}
 
 export default function MessagesPage() {
-  const [activeConversationId, setActiveConversationId] = useState<string | null>("conv-1");
-  const [messages, setMessages] = useState<Message[]>(messagesData);
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
-  const activeConversation = conversationsData.find(conv => conv.id === activeConversationId) || null;
-  const threadMessages = messages.filter(msg => msg.conversationId === activeConversationId);
+  // Fetch current user
+  const { data: currentUser } = useQuery<User>({
+    queryKey: ["/api/user"]
+  });
+
+  // Fetch conversations
+  const { data: conversations = [], isLoading: isLoadingConversations } = useQuery<any[]>({
+    queryKey: ["/api/conversations"],
+    enabled: !!currentUser
+  });
+
+  // Transform conversations for UI
+  const uiConversations: Conversation[] = currentUser 
+    ? conversations.map(conv => transformConversation(conv, currentUser.id))
+    : [];
+
+  // Fetch messages for active conversation
+  const { data: messages = [], isLoading: isLoadingMessages } = useQuery<DbMessage[]>({
+    queryKey: ["/api/conversations", activeConversationId, "messages"],
+    enabled: !!activeConversationId
+  });
+
+  // Transform messages for UI
+  const uiMessages: Message[] = currentUser && messages
+    ? messages.map(msg => transformMessage(msg, currentUser.id))
+    : [];
+
+  // Send message mutation
+  const sendMessageMutation = useMutation({
+    mutationFn: async (content: string) => {
+      if (!activeConversationId) throw new Error("No active conversation");
+      return apiRequest(`/api/conversations/${activeConversationId}/messages`, {
+        method: "POST",
+        body: JSON.stringify({ content })
+      });
+    },
+    onSuccess: () => {
+      // Refetch messages for this conversation
+      queryClient.invalidateQueries({ 
+        queryKey: ["/api/conversations", activeConversationId, "messages"] 
+      });
+      // Refetch conversations list to update last message
+      queryClient.invalidateQueries({ queryKey: ["/api/conversations"] });
+    }
+  });
+
+  const activeConversation = uiConversations.find(conv => conv.id === activeConversationId) || null;
 
   const handleConversationSelect = (conversationId: string) => {
     setActiveConversationId(conversationId);
@@ -21,17 +105,7 @@ export default function MessagesPage() {
 
   const handleSendMessage = (content: string) => {
     if (!activeConversationId) return;
-
-    const newMessage: Message = {
-      id: `msg-${Date.now()}`,
-      conversationId: activeConversationId,
-      senderId: "user",
-      content,
-      timestamp: new Date(),
-      isUser: true
-    };
-
-    setMessages(prev => [...prev, newMessage]);
+    sendMessageMutation.mutate(content);
   };
 
   return (
@@ -56,7 +130,7 @@ export default function MessagesPage() {
         {/* Desktop Sidebar */}
         <div className="hidden lg:block">
           <ConversationList
-            conversations={conversationsData}
+            conversations={uiConversations}
             activeConversationId={activeConversationId}
             onConversationSelect={handleConversationSelect}
           />
@@ -84,7 +158,7 @@ export default function MessagesPage() {
                 className="lg:hidden fixed left-0 top-0 h-full z-50"
               >
                 <ConversationList
-                  conversations={conversationsData}
+                  conversations={uiConversations}
                   activeConversationId={activeConversationId}
                   onConversationSelect={handleConversationSelect}
                 />
@@ -96,7 +170,7 @@ export default function MessagesPage() {
         {/* Thread View */}
         <ThreadView
           conversation={activeConversation}
-          messages={threadMessages}
+          messages={uiMessages}
           onSendMessage={handleSendMessage}
         />
         </div>
