@@ -151,6 +151,7 @@ export class MemStorage implements IStorage {
     const testOrg: User = {
       id: testOrgId,
       username: "testorg",
+      email: "testorg@example.com",
       passwordHash: testOrgPasswordHash,
       role: "org",
       displayName: "Test Organization",
@@ -182,6 +183,7 @@ export class MemStorage implements IStorage {
     const testRep: User = {
       id: testRepId,
       username: "testrep",
+      email: "testrep@example.com",
       passwordHash: testRepPasswordHash,
       role: "rep",
       displayName: "Test Rep",
@@ -385,6 +387,7 @@ export class MemStorage implements IStorage {
     const user: User = { 
       id,
       username: insertUser.username,
+      email: insertUser.email,
       passwordHash: insertUser.passwordHash,
       role: insertUser.role as "rep" | "org",
       displayName: insertUser.displayName
@@ -719,6 +722,7 @@ export class DbStorage implements IStorage {
         const testOrgPasswordHash = await bcrypt.hash("password123", 10);
         await db.insert(users).values({
           username: "testorg",
+          email: "testorg@example.com",
           passwordHash: testOrgPasswordHash,
           role: "org" as "org",
           displayName: "Test Organization",
@@ -728,6 +732,7 @@ export class DbStorage implements IStorage {
         const testRepPasswordHash = await bcrypt.hash("password123", 10);
         await db.insert(users).values({
           username: "testrep",
+          email: "testrep@example.com",
           passwordHash: testRepPasswordHash,
           role: "rep" as "rep",
           displayName: "Test Rep",
@@ -753,6 +758,7 @@ export class DbStorage implements IStorage {
   async createUser(insertUser: InsertUser): Promise<User> {
     const result = await db.insert(users).values({
       username: insertUser.username,
+      email: insertUser.email,
       passwordHash: insertUser.passwordHash,
       role: insertUser.role as "rep" | "org",
       displayName: insertUser.displayName,

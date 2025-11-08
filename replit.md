@@ -6,6 +6,12 @@ RepLink is a full-stack TypeScript web application connecting top sales represen
 ## User Preferences
 Preferred communication style: Simple, everyday language.
 
+## Recent Changes (November 8, 2025)
+- **Critical Bug Fix**: Fixed email field not being saved during user registration. The `createUser` methods in both `MemStorage` and `DbStorage` were missing the email field in the database insert operation, causing all registrations to fail with duplicate key errors.
+- **Security Enhancement**: Removed debug logging that was recording plaintext passwords in server logs during registration.
+- **Error Handling**: Added proper 400 error responses for duplicate email and username constraints instead of generic 500 errors.
+- **Accessibility Improvement**: Added explicit `name` attributes to all form inputs in SignupDialog and LoginDialog for better accessibility and testing compatibility with automated tools.
+
 ## System Architecture
 
 ### UI/UX Decisions
@@ -32,8 +38,9 @@ RepLink utilizes a modern, engaging card-based layout with a strong emphasis on 
 - **Account Page Redesign**: Card-based layouts for both organization and representative accounts, showcasing relevant metrics, galleries (team/field photos), and accomplishments.
 - **Rep Job Preferences**: Flexible preference settings including location, industry, compensation, minimum earnings, and travel willingness, used by the smart matching algorithm.
 - **Application System**: Reps can apply up to 3 times per opportunity through ApplicationModal, which displays match scores, optional video introduction toggle, cover messages, and available start dates. Applications are tracked with status (pending, under_review, interview_requested, accepted, declined).
-- **Notification System**: Real-time notifications delivered through NotificationBell component with unread badge counter. Orgs receive notifications when reps apply; reps will receive notifications for status changes (planned). Dropdown interface displays notification history with timestamps.
-- **Application Management**: Organizations view received applications in their Account page Applications tab, showing applicant details, status, cover messages, and application timestamps. Accept/Reject functionality planned for next iteration.
+- **Notification System**: Real-time notifications delivered through NotificationBell component with unread badge counter. Orgs receive notifications when reps apply; reps receive notifications for status changes. Dropdown interface displays notification history with timestamps.
+- **Application Management**: Organizations view received applications in their Account page Applications tab with Accept/Reject functionality. Applications show applicant details, status, cover messages, and timestamps. Email notifications sent to both parties on status changes.
+- **Email Notifications**: Branded email notifications sent via Resend API when reps apply to opportunities and when orgs accept/reject applications. HTML templates match RepLink branding.
 
 ### System Design Choices
 - **Full-stack TypeScript**: Ensures type safety across the entire application.

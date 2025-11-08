@@ -88,6 +88,7 @@ export default function LoginDialog({ open, onOpenChange, onSwitchToSignup }: Lo
                   <FormControl>
                     <input
                       {...field}
+                      name="username"
                       className="w-full bg-[#F3F3F3]/5 border border-[#28D1B4]/20 rounded-lg px-4 py-3 text-[#F3F3F3] focus:border-[#28D1B4] focus:outline-none transition-colors"
                       data-testid="input-login-username"
                       disabled={isLoading}
@@ -109,6 +110,7 @@ export default function LoginDialog({ open, onOpenChange, onSwitchToSignup }: Lo
                   <FormControl>
                     <input
                       {...field}
+                      name="password"
                       type="password"
                       className="w-full bg-[#F3F3F3]/5 border border-[#28D1B4]/20 rounded-lg px-4 py-3 text-[#F3F3F3] focus:border-[#28D1B4] focus:outline-none transition-colors"
                       data-testid="input-login-password"

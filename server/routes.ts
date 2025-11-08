@@ -6,6 +6,7 @@ import multer from "multer";
 import busboy from "busboy";
 import { storage } from "./storage";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
+import { sendApplicationNotification, sendStatusChangeNotification } from "./services/emailService";
 import { insertUserSchema, insertOrgProfileSchema, insertOpportunitySchema, type User, type Opportunity } from "@shared/schema";
 import { z } from "zod";
 
@@ -74,6 +75,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
           logo: data.logo || null,
           accentColor: data.accentColor || "#28D1B4",
         });
+      } else if (data.role === "rep") {
+        // Create basic rep profile for new reps
+        await storage.createRepProfile({
+          userId: user.id,
+          onboardingCompleted: 0,
+          isPublic: 1,
+          awardsCount: 0,
+        });
       }
 
       // Log in the user
@@ -85,9 +94,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         res.json({ user: userWithoutPassword });
       });
     } catch (error) {
+      console.error("Registration error:", error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({ message: "Validation error", errors: error.errors });
       }
+      
+      // Handle database unique constraint violations
+      if (error instanceof Error && error.message.includes("users_email_unique")) {
+        return res.status(400).json({ message: "Email already exists" });
+      }
+      if (error instanceof Error && error.message.includes("users_username_unique")) {
+        return res.status(400).json({ message: "Username already exists" });
+      }
+      
       res.status(500).json({ message: "Registration failed" });
     }
   });
@@ -977,11 +996,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Send email notification to org
       try {
-        const orgUser = await storage.getUserById(opportunity.orgUserId);
-        const repProfile = await storage.getRepProfileByUserId(user.id);
+        const orgUser = await storage.getUser(opportunity.orgUserId);
         
         if (orgUser) {
-          const { sendApplicationNotification } = await import("./services/emailService");
           await sendApplicationNotification({
             orgEmail: orgUser.email,
             orgName: orgUser.displayName,
@@ -1079,12 +1096,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Send email notification to rep for accepted/declined statuses
       if (status === "accepted" || status === "declined") {
         try {
-          const repUser = await storage.getUserById(application.repId);
-          const orgUser = await storage.getUserById(user.id);
+          const repUser = await storage.getUser(application.repId);
+          const orgUser = await storage.getUser(user.id);
           const opportunity = await storage.getOpportunityById(application.opportunityId);
           
           if (repUser && orgUser && opportunity) {
-            const { sendStatusChangeNotification } = await import("./services/emailService");
             await sendStatusChangeNotification({
               repEmail: repUser.email,
               repName: repUser.displayName,

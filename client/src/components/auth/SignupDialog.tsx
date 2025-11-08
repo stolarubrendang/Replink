@@ -134,6 +134,7 @@ export default function SignupDialog({ open, onOpenChange, onSwitchToLogin }: Si
                   <FormControl>
                     <input
                       {...field}
+                      name="username"
                       className="w-full bg-[#F3F3F3]/5 border border-[#28D1B4]/20 rounded-lg px-4 py-3 text-[#F3F3F3] focus:border-[#28D1B4] focus:outline-none transition-colors"
                       data-testid="input-signup-username"
                       disabled={isLoading}
@@ -155,6 +156,7 @@ export default function SignupDialog({ open, onOpenChange, onSwitchToLogin }: Si
                   <FormControl>
                     <input
                       {...field}
+                      name="email"
                       type="email"
                       className="w-full bg-[#F3F3F3]/5 border border-[#28D1B4]/20 rounded-lg px-4 py-3 text-[#F3F3F3] focus:border-[#28D1B4] focus:outline-none transition-colors"
                       data-testid="input-signup-email"
@@ -177,6 +179,7 @@ export default function SignupDialog({ open, onOpenChange, onSwitchToLogin }: Si
                   <FormControl>
                     <input
                       {...field}
+                      name="password"
                       type="password"
                       className="w-full bg-[#F3F3F3]/5 border border-[#28D1B4]/20 rounded-lg px-4 py-3 text-[#F3F3F3] focus:border-[#28D1B4] focus:outline-none transition-colors"
                       data-testid="input-signup-password"
@@ -199,6 +202,7 @@ export default function SignupDialog({ open, onOpenChange, onSwitchToLogin }: Si
                   <FormControl>
                     <input
                       {...field}
+                      name="displayName"
                       className="w-full bg-[#F3F3F3]/5 border border-[#28D1B4]/20 rounded-lg px-4 py-3 text-[#F3F3F3] focus:border-[#28D1B4] focus:outline-none transition-colors"
                       data-testid="input-signup-displayname"
                       disabled={isLoading}
@@ -222,6 +226,7 @@ export default function SignupDialog({ open, onOpenChange, onSwitchToLogin }: Si
                       <FormControl>
                         <input
                           {...field}
+                          name="companyName"
                           className="w-full bg-[#F3F3F3]/5 border border-[#28D1B4]/20 rounded-lg px-4 py-3 text-[#F3F3F3] focus:border-[#28D1B4] focus:outline-none transition-colors"
                           data-testid="input-signup-companyname"
                           disabled={isLoading}
