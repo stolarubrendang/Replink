@@ -55,6 +55,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Username already exists" });
       }
 
+      // Check if email exists
+      const existingEmail = await storage.getUserByEmail(data.email);
+      if (existingEmail) {
+        return res.status(400).json({ message: "Email already exists" });
+      }
+
       // Hash password
       const passwordHash = await bcrypt.hash(data.password, 10);
 
@@ -69,20 +75,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Create org profile if role is org
       if (data.role === "org") {
-        await storage.createOrgProfile({
-          userId: user.id,
-          companyName: data.companyName || data.displayName, // Use displayName as fallback
-          logo: data.logo || null,
-          accentColor: data.accentColor || "#28D1B4",
-        });
+        // Check if profile already exists (in case of retry)
+        const existingProfile = await storage.getOrgProfile(user.id);
+        if (!existingProfile) {
+          await storage.createOrgProfile({
+            userId: user.id,
+            companyName: data.companyName || data.displayName, // Use displayName as fallback
+            logo: data.logo || null,
+            accentColor: data.accentColor || "#28D1B4",
+          });
+        }
       } else if (data.role === "rep") {
-        // Create basic rep profile for new reps
-        await storage.createRepProfile({
-          userId: user.id,
-          onboardingCompleted: 0,
-          isPublic: 1,
-          awardsCount: 0,
-        });
+        // Check if profile already exists (in case of retry)
+        const existingProfile = await storage.getRepProfile(user.id);
+        if (!existingProfile) {
+          // Create basic rep profile for new reps
+          await storage.createRepProfile({
+            userId: user.id,
+            onboardingCompleted: 0,
+            isPublic: 1,
+            awardsCount: 0,
+          });
+        }
       }
 
       // Log in the user
