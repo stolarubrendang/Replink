@@ -1264,8 +1264,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Enrich conversations with participant data and last message
       // TODO: Further optimize by batch-fetching users and using a single query with joins
       const enriched = await Promise.all(conversations.map(async (conv) => {
-        const rep = await storage.getUserById(conv.repId);
-        const org = await storage.getUserById(conv.orgId);
+        const rep = await storage.getUser(conv.repId);
+        const org = await storage.getUser(conv.orgId);
         
         // Get last message for this conversation (optimized to fetch only last message)
         const lastMessage = await storage.getLastMessageByConversation(conv.id);
