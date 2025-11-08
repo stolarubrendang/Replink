@@ -1,0 +1,123 @@
+Core Elements (from previous prompts and current UI)
+
+In‑app messaging only – Reps and orgs should communicate inside the platform rather than emailing or texting off‑platform. This makes interactions auditable and keeps contact details private until both sides agree to move forward.
+
+Per‑opportunity threads – Tie conversations to specific job/opportunity cards. This keeps context clear and avoids mixing multiple roles into one chat.
+
+Fast apply + message workflow – After applying to a role, reps can immediately start a chat with the hiring manager (and vice versa). This reduces friction and supports the “apply fast, message inside the app” idea noted in earlier prompts.
+
+Pin/Snooze/Hide – Reuse the existing pin/snooze/hide metaphor from the Top Matches feed so that users can organize conversation threads (e.g., pin important chats, snooze a thread temporarily, hide old or unresponsive chats).
+
+Must‑have messaging features in 2025
+
+Research into modern messaging platforms suggests that users now expect much more than basic text
+jploft.com
+. Consider these essentials:
+
+Reliable 1‑to‑1 and group chat – Provide real‑time text with delivery receipts, read receipts, typing indicators and message status
+jploft.com
+. Group chats are useful when multiple hiring managers or team members want to talk with a single rep.
+
+Searchable history and message editing/deleting – Let users edit or delete messages for a short period, reply with threads and search past conversations
+jploft.com
+.
+
+Message persistence and offline support – Store conversation history securely so messages sync across devices and are retrievable even if a user was offline
+pubnub.com
+. Include offline queuing and sync reconciliation so reps traveling through poor cell coverage don’t lose messages
+jploft.com
+.
+
+Read receipts and reactions – Provide delivery acknowledgements and simple reactions (👍, ✅) to reduce unnecessary “got it” messages
+pubnub.com
+.
+
+Rich media – Allow attachments such as PDFs, contracts, photos, intro videos, voice notes and short video clips
+jploft.com
+. Inline previews and adaptive streaming keep media usable on poor connections.
+
+Voice and video calling – Support in‑app voice and video calls for interviews and quick catch‑ups; modern chat apps often include these features
+octet.design
+.
+
+AI‑powered assistance – Provide smart replies, thread summarization, auto‑translation, intent detection and meeting notes to speed up conversations
+jploft.com
+. For example, summarizing a long thread to highlight next steps or auto‑translating messages for reps who speak different languages.
+
+Templates and automated greetings – Research on marketplace messaging emphasises real‑time messaging plus automated greetings and message templates to streamline exchanges
+blaze.tech
+. Include quick‑reply templates for common questions (e.g., “When can we schedule an interview?”).
+
+Privacy, security and moderation
+
+End‑to‑end encryption – Modern users expect privacy and trust signals. Use strong encryption, secure key management and optional self‑destructing messages
+jploft.com
+.
+
+User permissions and visibility controls – Let users control who can contact them and whether messages from unknown senders go to a separate “Requests” folder. Provide per‑chat privacy settings and clear explanations of how data is used
+jploft.com
+.
+
+Spam and abuse protection – Implement flag/report mechanisms and automated content moderation to catch spam, harassment or unsafe content. Admin dashboards should let moderators review flagged content and remove problematic messages
+blaze.tech
+.
+
+Role‑based access – Orgs may have multiple recruiters; assign roles (e.g., hiring manager, recruiter assistant). Reps may have team leads or mentors. Use role‑based permissions to control who can view and participate in each thread.
+
+Compliance and logging – For industries like finance or healthcare, maintain audit logs of chats and support legal holds. PubNub’s compliance examples highlight adherence to ISO 27001, SOC 2, HIPAA and encryption standards
+pubnub.com
+. Similar compliance should guide Replink’s design.
+
+Personalization & UX
+
+Themes and notification controls – Allow users to choose light/dark themes, customize notifications and adjust message density
+jploft.com
+. Offer do‑not‑disturb hours so reps aren’t pinged at 10 PM.
+
+Status and availability – Let reps mark themselves as “Available,” “On the doors,” or “Do not disturb.” Orgs can set “office hours” to manage expectations.
+
+Reaction and emoji support – Keep conversations expressive and human. Support custom emoji sets if you build a strong brand community.
+
+Adjustable fonts and accessibility – Provide bigger text options, screen‑reader‑friendly markup and high‑contrast themes for accessibility.
+
+Integration with Replink’s ecosystem
+
+Contextual data – When in a conversation, display relevant info: for reps, show the job details and compensation; for orgs, show the rep’s profile, stats and preferences. Link directly to the job or rep page.
+
+Scheduling integration – Let users share availability and propose interview times within the chat. Integrate with the calendar tool to book interviews automatically.
+
+Document and e‑signature workflows – Allow orgs to send offer letters or NDAs; reps can sign electronically inside the chat and return them immediately.
+
+CRM integration – For organizations, integrate conversations with CRM or applicant tracking systems so recruiters can manage pipelines and notes without leaving Replink.
+
+Smart nudges – If a conversation goes inactive for a few days, send gentle reminders or suggest closing the loop. Use AI to recommend next steps (e.g., “Would you like to send a follow‑up?”).
+
+Scalability and performance
+
+Real‑time infrastructure – Use scalable pub/sub infrastructure (WebSocket, SSE) to support large numbers of concurrent chats with latencies under 100 ms
+pubnub.com
+. Each user may have multiple active threads; design your architecture for horizontal scaling.
+
+Message queues and microservices – Build with microservices for chat to isolate performance and reliability. Use message queues and backpressure mechanisms for spikes.
+
+Synchronization across devices – Ensure messages stay consistent across web and mobile apps with minimal delay
+jploft.com
+.
+
+Community & culture elements
+
+Top matches integration – Show a “Top Matches” sidebar in the chat view so reps can quickly see and message new opportunities.
+
+Awards and recognition – Display rep badges or achievements in the chat to signal credibility (e.g., “Golden Door winner”). Recognising achievements encourages positive culture.
+
+Feedback loops – After interactions, allow reps and orgs to rate their conversation quality. Use aggregated feedback to improve matching and highlight best communicators.
+
+What to avoid or remove
+
+Irrelevant social features – Resist the temptation to add unrelated social feed features. Stories or status updates may distract from the platform’s core purpose unless they directly support community recognition.
+
+Unauthenticated external links – Don’t allow users to exchange phone numbers or emails until a certain stage of the hiring process to prevent off‑platform leakage.
+
+Over‑complex UI – Keep the interface clean. Research on chat UI stresses simplicity and clarity
+octet.design
+. Too many buttons or nested menus can frustrate users.
