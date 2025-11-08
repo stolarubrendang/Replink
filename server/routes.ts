@@ -174,6 +174,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ user: userWithoutPassword, orgProfile, repProfile });
   });
 
+  // Get current authenticated user
+  app.get("/api/user", async (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    const user = req.user as User;
+    const { passwordHash: _, ...userWithoutPassword } = user;
+    res.json(userWithoutPassword);
+  });
+
   // Get user by ID
   app.get("/api/user/:userId", async (req, res) => {
     try {

@@ -55,6 +55,8 @@ export default function MessagesPage() {
     queryKey: ["/api/user"]
   });
 
+  console.log("[Messages] Current user:", currentUser);
+
   // Fetch conversations with polling every 3 seconds (only when tab is active)
   const { data: conversations = [], isLoading: isLoadingConversations } = useQuery<any[]>({
     queryKey: ["/api/conversations"],
@@ -62,6 +64,8 @@ export default function MessagesPage() {
     refetchInterval: 3000, // Poll every 3 seconds
     refetchIntervalInBackground: false, // Pause polling when tab is inactive
   });
+
+  console.log("[Messages] Conversations data:", conversations);
 
   // Transform conversations for UI
   const uiConversations: Conversation[] = currentUser 
