@@ -26,7 +26,7 @@ function transformConversation(
     id: dbConv.id,
     participantName: otherParticipant?.displayName || "Unknown User",
     participantOrg: "REPLINK", // TODO: Get from opportunity or org profile
-    avatar: otherParticipant?.avatar || "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=40&h=40&fit=crop&crop=face",
+    avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=40&h=40&fit=crop&crop=face",
     lastMessage: dbConv.lastMessageContent || "",
     lastMessageTime: new Date(dbConv.lastMessageAt),
     unreadCount: dbConv.unreadCount || 0,
@@ -85,10 +85,7 @@ export default function MessagesPage() {
   const sendMessageMutation = useMutation({
     mutationFn: async (content: string) => {
       if (!activeConversationId) throw new Error("No active conversation");
-      return apiRequest(`/api/conversations/${activeConversationId}/messages`, {
-        method: "POST",
-        body: JSON.stringify({ content })
-      });
+      return apiRequest("POST", `/api/conversations/${activeConversationId}/messages`, { content });
     },
     onSuccess: () => {
       // Refetch messages for this conversation
