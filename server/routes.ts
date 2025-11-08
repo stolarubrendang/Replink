@@ -1197,6 +1197,118 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Messaging routes
+  app.post("/api/conversations", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const { repId, orgId, opportunityId } = req.body;
+
+      // Validate that user is participant
+      if (user.id !== repId && user.id !== orgId) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      // Check if conversation already exists
+      const existing = await storage.getConversationByParticipants(repId, orgId, opportunityId);
+      if (existing) {
+        return res.json(existing);
+      }
+
+      // Create new conversation
+      const conversation = await storage.createConversation({
+        repId,
+        orgId,
+        opportunityId,
+      });
+
+      res.json(conversation);
+    } catch (error) {
+      console.error("Failed to create conversation:", error);
+      res.status(500).json({ message: "Failed to create conversation" });
+    }
+  });
+
+  app.get("/api/conversations", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const conversations = await storage.getConversationsByUser(user.id);
+      res.json(conversations);
+    } catch (error) {
+      console.error("Failed to get conversations:", error);
+      res.status(500).json({ message: "Failed to get conversations" });
+    }
+  });
+
+  app.get("/api/conversations/:id/messages", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      
+      // Verify user is participant
+      const conversation = await storage.getConversationById(req.params.id);
+      if (!conversation) {
+        return res.status(404).json({ message: "Conversation not found" });
+      }
+
+      if (conversation.repId !== user.id && conversation.orgId !== user.id) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      const messages = await storage.getMessagesByConversation(req.params.id);
+      res.json(messages);
+    } catch (error) {
+      console.error("Failed to get messages:", error);
+      res.status(500).json({ message: "Failed to get messages" });
+    }
+  });
+
+  app.post("/api/conversations/:id/messages", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const { content } = req.body;
+
+      if (!content || !content.trim()) {
+        return res.status(400).json({ message: "Message content is required" });
+      }
+
+      // Verify user is participant
+      const conversation = await storage.getConversationById(req.params.id);
+      if (!conversation) {
+        return res.status(404).json({ message: "Conversation not found" });
+      }
+
+      if (conversation.repId !== user.id && conversation.orgId !== user.id) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      // Create message
+      const message = await storage.createMessage({
+        conversationId: req.params.id,
+        senderId: user.id,
+        content: content.trim(),
+        read: 0,
+      });
+
+      // Update conversation's lastMessageAt
+      await storage.updateConversationLastMessage(req.params.id);
+
+      // Create notification for the other participant
+      const recipientId = user.id === conversation.repId ? conversation.orgId : conversation.repId;
+      await storage.createNotification({
+        userId: recipientId,
+        type: "new_message",
+        title: "New Message",
+        message: `${user.displayName} sent you a message`,
+        relatedId: conversation.id,
+        read: 0,
+      });
+
+      res.json(message);
+    } catch (error) {
+      console.error("Failed to send message:", error);
+      res.status(500).json({ message: "Failed to send message" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;
