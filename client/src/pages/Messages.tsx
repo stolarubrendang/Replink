@@ -55,10 +55,12 @@ export default function MessagesPage() {
     queryKey: ["/api/user"]
   });
 
-  // Fetch conversations
+  // Fetch conversations with polling every 3 seconds (only when tab is active)
   const { data: conversations = [], isLoading: isLoadingConversations } = useQuery<any[]>({
     queryKey: ["/api/conversations"],
-    enabled: !!currentUser
+    enabled: !!currentUser,
+    refetchInterval: 3000, // Poll every 3 seconds
+    refetchIntervalInBackground: false, // Pause polling when tab is inactive
   });
 
   // Transform conversations for UI
@@ -66,10 +68,12 @@ export default function MessagesPage() {
     ? conversations.map(conv => transformConversation(conv, currentUser.id))
     : [];
 
-  // Fetch messages for active conversation
+  // Fetch messages for active conversation with polling every 3 seconds (only when tab is active)
   const { data: messages = [], isLoading: isLoadingMessages } = useQuery<DbMessage[]>({
     queryKey: ["/api/conversations", activeConversationId, "messages"],
-    enabled: !!activeConversationId
+    enabled: !!activeConversationId,
+    refetchInterval: 3000, // Poll every 3 seconds
+    refetchIntervalInBackground: false, // Pause polling when tab is inactive
   });
 
   // Transform messages for UI
