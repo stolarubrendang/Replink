@@ -1,0 +1,298 @@
+Here’s a copy-paste prompt for Replit’s AI. It is scoped, opinionated, and avoids side quests.
+
+CONTEXT
+
+We are adding messaging to RepLink. Build only what’s below. Do not refactor unrelated code.
+
+STACK (assume this)
+
+Next.js App Router + TypeScript
+
+Prisma + PostgreSQL (or SQLite on Replit)
+
+next-auth for session.user.id
+
+socket.io for realtime (WebSocket). Fallback to polling.
+
+S3-compatible storage for uploads (pre-signed URLs). If unavailable, store to /uploads with size limits.
+
+SCOPE (exact features)
+
+Calendly link sharing (rich preview card)
+
+Interview request buttons for both sides (request/accept/propose/decline)
+
+Read/unread status
+
+Typing indicators
+
+File/image sharing with previews
+
+Message reactions
+
+Group conversations
+
+Message search (simple but fast)
+
+Out of scope: voice/video calling, E2EE, ATS integrations.
+
+DATA MODEL (Prisma)
+
+Create or extend schema.prisma:
+
+model Conversation {
+  id            String   @id @default(cuid())
+  type          String   // "one_to_one" | "group"
+  jobId         String?  // optional: link to a Job
+  title         String?
+  createdById   String
+  createdAt     DateTime @default(now())
+  lastMessageAt DateTime @default(now())
+  participants  Participant[]
+  messages      Message[]
+}
+
+model Participant {
+  id               String   @id @default(cuid())
+  conversationId   String
+  userId           String
+  role             String   // "owner" | "admin" | "member"
+  lastReadMessageId String? // for read receipts
+  notificationsOn  Boolean  @default(true)
+
+  @@unique([conversationId, userId])
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  conversationId String
+  senderId       String
+  type           String   // "text" | "attachment" | "system"
+  body           String?  // text or system card payload JSON
+  createdAt      DateTime @default(now())
+  editedAt       DateTime?
+  deletedAt      DateTime?
+  attachments    Attachment[]
+  reactions      Reaction[]
+}
+
+model Attachment {
+  id         String  @id @default(cuid())
+  messageId  String
+  kind       String  // "image" | "pdf" | "doc" | "video" | "audio"
+  mime       String
+  sizeBytes  Int
+  url        String
+  thumbUrl   String?
+  width      Int?
+  height     Int?
+}
+
+model Reaction {
+  id         String  @id @default(cuid())
+  messageId  String
+  userId     String
+  emoji      String
+  createdAt  DateTime @default(now())
+
+  @@unique([messageId, userId, emoji])
+}
+
+model UserProfile {
+  userId       String  @id
+  calendlyUrl  String?
+}
+
+
+If Postgres: add a tsvector search later. For now, simple LIKE search.
+
+REALTIME EVENTS (socket.io)
+
+Namespaces: /chat
+Events:
+
+message:new, message:edit, message:delete
+
+reaction:add, reaction:remove
+
+read:update // payload: { conversationId, lastReadMessageId }
+
+typing // payload: { conversationId, state: "start"|"stop" }
+
+member:add, member:remove, conversation:update
+
+Server joins users to rooms: room:<conversationId> and user:<userId>.
+
+API ROUTES (Next.js /app/api)
+
+Implement minimal REST:
+
+POST /api/conversations { type, jobId?, title?, memberIds[] } → create; ensure 1:1 uniqueness by member pair.
+
+GET /api/conversations → list user’s conversations with last message preview and unread count.
+
+POST /api/conversations/[id]/messages { type, body?, attachments?[] }
+
+PATCH /api/messages/[id] { body }
+
+DELETE /api/messages/[id]
+
+POST /api/messages/[id]/reactions { emoji }
+
+DELETE /api/messages/[id]/reactions?emoji=...
+
+POST /api/conversations/[id]/read { lastReadMessageId }
+
+POST /api/conversations/[id]/typing { state } // broadcast only
+
+GET /api/search/messages?q=...&conversationId?=... // simple LIKE on body; limit 50
+
+Uploads:
+
+POST /api/uploads/presign { mime, size } → pre-signed URL
+
+POST /api/uploads/complete → create Attachment, link to message
+
+SPECIAL CARDS
+
+Calendly Card
+
+Compose quick-action “Share Calendly”.
+
+If UserProfile.calendlyUrl exists: insert card with {type:"calendly", url, title:"Schedule with {name}"} into a Message.type="system" body JSON.
+
+If absent: prompt to paste URL, save to profile, then insert card.
+
+Render card with title, domain, CTA “Open”.
+
+Interview Request Card
+System message with payload:
+
+{ "type":"interview_request",
+  "proposedSlots":[ "2025-11-10T15:00:00Z","2025-11-10T19:00:00Z","2025-11-11T16:00:00Z" ],
+  "timezone":"America/Detroit"
+}
+
+
+Buttons: Accept, Propose new, Decline.
+Actions send a follow-up system message:
+
+interview_confirmed with chosen ISO time
+
+or interview_proposed with new slots
+
+or interview_declined
+
+No calendar writeback now. Only messages.
+
+UI (minimal components)
+
+Pages:
+
+/messages → conversation list + active thread
+
+/messages/[id] → main thread view
+
+Components:
+
+ConversationList: name, last message, unread badge
+
+ChatHeader: title, members, “Request Interview”, “Share Calendly”
+
+MessageList: virtualized, groups by day
+
+Composer: text box, emoji/reaction picker, attach button, quick-actions
+
+AttachmentPreview: image/PDF inline; doc shows icon+filename
+
+SystemCard: renders Calendly and Interview cards
+
+TypingIndicator: per thread
+
+ReadReceipts: single/double check for 1:1; tiny avatars in groups
+
+SearchBar: global and in-thread; shows results drawer, jump-to message
+
+Keyboard:
+
+Enter = send, Shift+Enter = newline
+
+Cmd/Ctrl+K = global search
+
+Cmd/Ctrl+F = in-thread search
+
+BEHAVIOR DETAILS
+
+Read receipts: store Participant.lastReadMessageId. Only emit when advancing; debounce 2s.
+
+Typing: emit typing:start after 300ms of typing; auto stop after 3s idle or on send.
+
+Reactions: optimistic UI; clicking same emoji again removes it.
+
+Files: limit 25MB/file; image EXIF stripped; thumbnail generated. Show upload progress. Reject unknown MIME with clear error.
+
+Groups: create new group; don’t mutate an existing 1:1. Roles: owner/admin/member. Only owner/admin can add/remove.
+
+Search: LIKE match on Message.body and Attachment.kind. Filters: from:@name, has:attachment, before:YYYY-MM-DD, after:YYYY-MM-DD if easy; otherwise ship plain q first.
+
+COPY (use as-is)
+
+Calendly quick-action: “Share Calendly”
+
+Calendly card title: “Schedule with {{name}}”
+
+Interview button: “Request interview”
+
+Interview card: “Pick a time that works”
+
+Accept: “Accept”, Propose: “Propose new time”, Decline: “Decline”
+
+Upload error: “That file type isn’t supported. Try an image, PDF, or DOC up to 25 MB.”
+
+Search placeholder: “Search messages…”
+
+SECURITY + MODERATION
+
+Auth gate all endpoints.
+
+Virus scan uploads (stub if needed). Block .exe, .bat, .sh.
+
+Strip phone/email until an interview is confirmed (simple regex redaction in messages). Allow after interview_confirmed system message appears in that conversation.
+
+Rate-limit sends and uploads per user.
+
+TESTS / ACCEPTANCE (must pass)
+
+Read ticks advance only forward; match UI.
+
+Typing clears within 3s of inactivity.
+
+Calendly card renders from saved URL and pasted URL; CTA opens new tab.
+
+Interview request flow posts correct follow-up system messages for accept/propose/decline.
+
+Image upload shows progress, renders thumbnail; bad MIME rejected with the copy above.
+
+Reactions add/remove work offline then reconcile.
+
+Group owner can add/remove; member cannot.
+
+Search returns results and jump-to works.
+
+BUILD ORDER
+
+Schema + migrations + minimal list/thread UI
+
+socket.io wiring + message send/receive
+
+read receipts + typing
+
+Calendly card + Interview request card
+
+attachments (images first), previews, scanning stub
+
+reactions
+
+groups
+
+search
