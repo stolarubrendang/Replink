@@ -1254,6 +1254,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         opportunityId,
       });
 
+      // Create participant records for both participants
+      await storage.createParticipant({
+        conversationId: conversation.id,
+        userId: repId,
+      });
+
+      await storage.createParticipant({
+        conversationId: conversation.id,
+        userId: orgId,
+      });
+
       res.json(conversation);
     } catch (error) {
       console.error("Failed to create conversation:", error);
@@ -1499,6 +1510,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Failed to upload attachment:", error);
       res.status(500).json({ message: "Failed to upload attachment" });
+    }
+  });
+
+  // Mark conversation as read
+  app.post("/api/conversations/:id/read", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const { messageId } = req.body;
+
+      // Verify user is participant
+      const conversation = await storage.getConversationById(req.params.id);
+      if (!conversation) {
+        return res.status(404).json({ message: "Conversation not found" });
+      }
+
+      if (conversation.repId !== user.id && conversation.orgId !== user.id) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      // If no messageId provided, use the latest message
+      let lastMessageId = messageId;
+      if (!lastMessageId) {
+        const lastMessage = await storage.getLastMessageByConversation(req.params.id);
+        lastMessageId = lastMessage?.id;
+      }
+
+      if (!lastMessageId) {
+        return res.json({ message: "No messages to mark as read" });
+      }
+
+      // Ensure participant record exists (handles legacy conversations)
+      let participant = await storage.getParticipantByConversationAndUser(req.params.id, user.id);
+      if (!participant) {
+        participant = await storage.createParticipant({
+          conversationId: req.params.id,
+          userId: user.id,
+        });
+      }
+
+      // Update participant's last read message
+      await storage.updateLastReadMessage(req.params.id, user.id, lastMessageId);
+
+      res.json({ message: "Conversation marked as read" });
+    } catch (error) {
+      console.error("Failed to mark conversation as read:", error);
+      res.status(500).json({ message: "Failed to mark conversation as read" });
     }
   });
 

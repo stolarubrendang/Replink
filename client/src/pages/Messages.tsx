@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Menu, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -82,6 +82,22 @@ export default function MessagesPage() {
   const uiMessages: Message[] = currentUser && messages
     ? messages.map(msg => transformMessage(msg, currentUser.id))
     : [];
+
+  // Mark conversation as read when messages are viewed
+  useEffect(() => {
+    if (activeConversationId && messages.length > 0) {
+      const markAsRead = async () => {
+        try {
+          await apiRequest("POST", `/api/conversations/${activeConversationId}/read`, {});
+          // Invalidate conversations cache to update unread counts
+          queryClient.invalidateQueries({ queryKey: ["/api/conversations"] });
+        } catch (error) {
+          console.error("Failed to mark as read:", error);
+        }
+      };
+      markAsRead();
+    }
+  }, [activeConversationId, messages.length]);
 
   // Send message mutation
   const sendMessageMutation = useMutation({

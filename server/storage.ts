@@ -30,6 +30,8 @@ import {
   type InsertMessage,
   type Attachment,
   type InsertAttachment,
+  type Participant,
+  type InsertParticipant,
   users, 
   orgProfiles, 
   repProfiles, 
@@ -46,7 +48,8 @@ import {
   notifications,
   conversations,
   messages,
-  attachments
+  attachments,
+  participants
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
@@ -138,7 +141,11 @@ export interface IStorage {
   getMessageById(id: string): Promise<Message | undefined>;
   getMessagesByConversation(conversationId: string): Promise<Message[]>;
   getLastMessageByConversation(conversationId: string): Promise<Message | undefined>;
-  markMessageAsRead(id: string): Promise<Message>;
+  
+  // Participants
+  createParticipant(participant: InsertParticipant): Promise<Participant>;
+  getParticipantByConversationAndUser(conversationId: string, userId: string): Promise<Participant | undefined>;
+  updateLastReadMessage(conversationId: string, userId: string, messageId: string): Promise<Participant>;
   getUnreadMessageCount(conversationId: string, userId: string): Promise<number>;
   
   // Attachments
@@ -165,6 +172,7 @@ export class MemStorage implements IStorage {
   private conversations: Map<string, Conversation>;
   private messages: Map<string, Message>;
   private attachmentsList: Map<string, Attachment>;
+  private participantsList: Map<string, Participant>;
 
   constructor() {
     this.users = new Map();
@@ -181,6 +189,7 @@ export class MemStorage implements IStorage {
     this.conversations = new Map();
     this.messages = new Map();
     this.attachmentsList = new Map();
+    this.participantsList = new Map();
     this.initializeData();
   }
 
@@ -930,19 +939,57 @@ export class MemStorage implements IStorage {
     return allMessages[0];
   }
 
-  async markMessageAsRead(id: string): Promise<Message> {
-    const existing = this.messages.get(id);
-    if (!existing) {
-      throw new Error("Message not found");
+  // Participant methods
+  async createParticipant(insertPart: InsertParticipant): Promise<Participant> {
+    const id = randomUUID();
+    const participant: Participant = {
+      id,
+      conversationId: insertPart.conversationId,
+      userId: insertPart.userId,
+      lastReadMessageId: insertPart.lastReadMessageId ?? null,
+      joinedAt: new Date().toISOString(),
+    };
+    this.participantsList.set(id, participant);
+    return participant;
+  }
+
+  async getParticipantByConversationAndUser(conversationId: string, userId: string): Promise<Participant | undefined> {
+    return Array.from(this.participantsList.values()).find(
+      (p) => p.conversationId === conversationId && p.userId === userId
+    );
+  }
+
+  async updateLastReadMessage(conversationId: string, userId: string, messageId: string): Promise<Participant> {
+    const participant = await this.getParticipantByConversationAndUser(conversationId, userId);
+    if (!participant) {
+      throw new Error("Participant not found");
     }
-    const updated: Message = { ...existing, read: 1 };
-    this.messages.set(id, updated);
+    const updated: Participant = { ...participant, lastReadMessageId: messageId };
+    this.participantsList.set(participant.id, updated);
     return updated;
   }
 
   async getUnreadMessageCount(conversationId: string, userId: string): Promise<number> {
+    const participant = await this.getParticipantByConversationAndUser(conversationId, userId);
+    if (!participant || !participant.lastReadMessageId) {
+      // If no last read message, all messages are unread
+      return Array.from(this.messages.values()).filter(
+        (msg) => msg.conversationId === conversationId && msg.senderId !== userId
+      ).length;
+    }
+
+    // Count messages created after the last read message
+    const lastReadMsg = this.messages.get(participant.lastReadMessageId);
+    if (!lastReadMsg) {
+      return 0;
+    }
+
+    const lastReadTime = new Date(lastReadMsg.createdAt).getTime();
     return Array.from(this.messages.values()).filter(
-      (msg) => msg.conversationId === conversationId && msg.senderId !== userId && msg.read === 0
+      (msg) => 
+        msg.conversationId === conversationId && 
+        msg.senderId !== userId &&
+        new Date(msg.createdAt).getTime() > lastReadTime
     ).length;
   }
 
@@ -1443,28 +1490,78 @@ export class DbStorage implements IStorage {
     return result[0];
   }
 
-  async markMessageAsRead(id: string): Promise<Message> {
+  // Participant methods
+  async createParticipant(insertPart: InsertParticipant): Promise<Participant> {
+    const result = await db.insert(participants).values(insertPart).returning();
+    return result[0];
+  }
+
+  async getParticipantByConversationAndUser(conversationId: string, userId: string): Promise<Participant | undefined> {
+    const result = await db.select().from(participants)
+      .where(and(
+        eq(participants.conversationId, conversationId),
+        eq(participants.userId, userId)
+      ));
+    return result[0];
+  }
+
+  async updateLastReadMessage(conversationId: string, userId: string, messageId: string): Promise<Participant> {
     const result = await db
-      .update(messages)
-      .set({ read: 1 })
-      .where(eq(messages.id, id))
+      .update(participants)
+      .set({ lastReadMessageId: messageId })
+      .where(and(
+        eq(participants.conversationId, conversationId),
+        eq(participants.userId, userId)
+      ))
       .returning();
     
     if (!result[0]) {
-      throw new Error("Message not found");
+      throw new Error("Participant not found");
     }
     return result[0];
   }
 
   async getUnreadMessageCount(conversationId: string, userId: string): Promise<number> {
+    const participant = await this.getParticipantByConversationAndUser(conversationId, userId);
+    
+    if (!participant || !participant.lastReadMessageId) {
+      // If no last read message, count all messages not sent by this user
+      const result = await db.select().from(messages)
+        .where(and(
+          eq(messages.conversationId, conversationId),
+          eq(messages.senderId, userId)
+        ));
+      
+      // Get total messages and subtract user's messages
+      const allMessages = await db.select().from(messages)
+        .where(eq(messages.conversationId, conversationId));
+      
+      return allMessages.length - result.length;
+    }
+
+    // Get the last read message
+    const lastReadMsg = await db.select().from(messages)
+      .where(eq(messages.id, participant.lastReadMessageId))
+      .limit(1);
+    
+    if (!lastReadMsg[0]) {
+      return 0;
+    }
+
+    // Count messages created after the last read message, not sent by this user
     const result = await db.select().from(messages)
       .where(and(
         eq(messages.conversationId, conversationId),
-        eq(messages.read, 0)
+        eq(messages.senderId, userId)
       ));
     
-    // Filter out messages sent by the user
-    return result.filter(msg => msg.senderId !== userId).length;
+    const unreadMessages = await db.select().from(messages)
+      .where(eq(messages.conversationId, conversationId));
+    
+    const lastReadTime = new Date(lastReadMsg[0].createdAt).getTime();
+    return unreadMessages.filter(
+      (msg) => msg.senderId !== userId && new Date(msg.createdAt).getTime() > lastReadTime
+    ).length;
   }
 
   // Attachment methods
