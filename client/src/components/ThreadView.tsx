@@ -1,7 +1,10 @@
 import { useState, useRef, useEffect } from "react";
-import { Send, Paperclip } from "lucide-react";
+import { Send, Paperclip, FileText, Download, X, Image as ImageIcon } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
-import type { Conversation, Message } from "@/data/messages";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import type { Conversation, Message, Attachment } from "@/data/messages";
 
 interface ThreadViewProps {
   conversation: Conversation | null;
@@ -9,10 +12,85 @@ interface ThreadViewProps {
   onSendMessage: (content: string) => void;
 }
 
+// Component for displaying document attachments (PDF, Word, Excel)
+function AttachmentCard({ attachment, isUser }: { attachment: Attachment; isUser: boolean }) {
+  const formatFileSize = (bytes: number) => {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  };
+
+  const getFileIcon = () => {
+    if (attachment.kind === "pdf" || attachment.mime === "application/pdf") {
+      return <FileText className="w-8 h-8 text-red-500" />;
+    }
+    return <FileText className="w-8 h-8 text-blue-500" />;
+  };
+
+  return (
+    <div
+      className={`flex items-center gap-3 p-3 rounded-lg border ${
+        isUser ? "bg-black/10 border-black/20" : "bg-white/5 border-white/10"
+      }`}
+      data-testid={`attachment-card-${attachment.id}`}
+    >
+      <div className="flex-shrink-0">{getFileIcon()}</div>
+      <div className="flex-1 min-w-0">
+        <p
+          className={`text-sm font-medium truncate ${isUser ? "text-black" : "text-[#F3F3F3]"}`}
+          title={attachment.filename}
+        >
+          {attachment.filename}
+        </p>
+        <p className={`text-xs ${isUser ? "text-black/60" : "text-[#9ca3af]"}`}>
+          {formatFileSize(attachment.sizeBytes)}
+        </p>
+      </div>
+      <a
+        href={attachment.url}
+        download={attachment.filename}
+        className={`flex-shrink-0 p-2 rounded hover:bg-black/10 transition-colors`}
+        data-testid={`button-download-${attachment.id}`}
+        aria-label={`Download ${attachment.filename}`}
+      >
+        <Download className={`w-4 h-4 ${isUser ? "text-black" : "text-[#FF5F1F]"}`} />
+      </a>
+    </div>
+  );
+}
+
+// Component for displaying image attachments
+function ImageAttachment({ attachment, isUser }: { attachment: Attachment; isUser: boolean }) {
+  return (
+    <div className="relative group" data-testid={`image-attachment-${attachment.id}`}>
+      <img
+        src={attachment.url}
+        alt={attachment.filename}
+        className="max-w-full max-h-64 rounded-lg object-cover cursor-pointer"
+        onClick={() => window.open(attachment.url, "_blank")}
+      />
+      <a
+        href={attachment.url}
+        download={attachment.filename}
+        className={`absolute top-2 right-2 p-2 rounded-full bg-black/50 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity`}
+        data-testid={`button-download-image-${attachment.id}`}
+        aria-label={`Download ${attachment.filename}`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <Download className="w-4 h-4 text-white" />
+      </a>
+    </div>
+  );
+}
+
 export default function ThreadView({ conversation, messages, onSendMessage }: ThreadViewProps) {
   const [messageInput, setMessageInput] = useState("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
 
   // Auto-scroll to bottom on new messages
   useEffect(() => {
@@ -43,6 +121,103 @@ export default function ThreadView({ conversation, messages, onSendMessage }: Th
 
   const formatMessageTime = (date: Date) => {
     return formatDistanceToNow(date, { addSuffix: true });
+  };
+
+  // File upload mutation
+  const uploadFileMutation = useMutation({
+    mutationFn: async (formData: FormData) => {
+      const response = await fetch(`/api/conversations/${conversation?.id}/messages/upload`, {
+        method: "POST",
+        credentials: "include",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Upload failed");
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      // Invalidate messages cache to refetch with new message
+      queryClient.invalidateQueries({ queryKey: [`/api/conversations/${conversation?.id}/messages`] });
+      setSelectedFile(null);
+      setUploadProgress(0);
+      toast({
+        title: "Success",
+        description: "File uploaded successfully",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Upload failed",
+        description: error.message,
+        variant: "destructive",
+      });
+      setSelectedFile(null);
+      setUploadProgress(0);
+    },
+  });
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file size
+    const isImage = file.type.startsWith("image/");
+    const maxSize = isImage ? 10 * 1024 * 1024 : 50 * 1024 * 1024;
+
+    if (file.size > maxSize) {
+      toast({
+        title: "File too large",
+        description: `Maximum size: ${isImage ? "10MB" : "50MB"}`,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate file type
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/gif",
+      "image/webp",
+      "application/pdf",
+      "application/msword",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/vnd.ms-excel",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      toast({
+        title: "Unsupported file type",
+        description: "Allowed: images, PDFs, Word, Excel",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setSelectedFile(file);
+  };
+
+  const handleUploadFile = () => {
+    if (!selectedFile || !conversation) return;
+
+    const formData = new FormData();
+    formData.append("file", selectedFile);
+    if (messageInput.trim()) {
+      formData.append("caption", messageInput.trim());
+    }
+
+    uploadFileMutation.mutate(formData);
+    setMessageInput("");
+  };
+
+  const handleCancelFile = () => {
+    setSelectedFile(null);
+    setUploadProgress(0);
   };
 
   if (!conversation) {
@@ -92,9 +267,26 @@ export default function ThreadView({ conversation, messages, onSendMessage }: Th
                   : 'bg-white/8 text-[#F3F3F3]'
               }`}
             >
-              <p className="text-sm leading-relaxed" data-testid={`message-content-${message.id}`}>
-                {message.content}
-              </p>
+              {/* Attachments */}
+              {message.attachments && message.attachments.length > 0 && (
+                <div className="mb-3 space-y-2">
+                  {message.attachments.map((attachment) =>
+                    attachment.kind === "image" ? (
+                      <ImageAttachment key={attachment.id} attachment={attachment} isUser={message.isUser} />
+                    ) : (
+                      <AttachmentCard key={attachment.id} attachment={attachment} isUser={message.isUser} />
+                    )
+                  )}
+                </div>
+              )}
+
+              {/* Message content */}
+              {message.content && (
+                <p className="text-sm leading-relaxed" data-testid={`message-content-${message.id}`}>
+                  {message.content}
+                </p>
+              )}
+
               <p 
                 className={`text-xs mt-2 ${
                   message.isUser ? 'text-black/70' : 'text-[#9ca3af]'
@@ -111,8 +303,37 @@ export default function ThreadView({ conversation, messages, onSendMessage }: Th
 
       {/* Message Composer */}
       <div className="p-6 border-t border-[#333] bg-[#1a1a1a]">
+        {/* File preview */}
+        {selectedFile && (
+          <div className="mb-3 flex items-center gap-3 p-3 bg-[#0B0B0C] border border-[#333] rounded-lg">
+            <FileText className="w-8 h-8 text-[#FF5F1F]" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm text-[#F3F3F3] truncate">{selectedFile.name}</p>
+              <p className="text-xs text-[#9ca3af]">
+                {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
+              </p>
+            </div>
+            <button
+              onClick={handleCancelFile}
+              className="p-2 text-[#9ca3af] hover:text-[#FF5F1F] transition-colors"
+              data-testid="button-cancel-file"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
         <div className="flex items-end space-x-3">
+          <input
+            ref={fileInputRef}
+            type="file"
+            onChange={handleFileSelect}
+            accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"
+            className="hidden"
+            data-testid="file-input"
+          />
           <button
+            onClick={() => fileInputRef.current?.click()}
             className="p-3 text-[#9ca3af] hover:text-[#FF5F1F] transition-colors"
             data-testid="button-attach"
           >
@@ -133,16 +354,20 @@ export default function ThreadView({ conversation, messages, onSendMessage }: Th
           </div>
 
           <button
-            onClick={handleSendMessage}
-            disabled={!messageInput.trim()}
+            onClick={selectedFile ? handleUploadFile : handleSendMessage}
+            disabled={selectedFile ? uploadFileMutation.isPending : !messageInput.trim()}
             className={`p-3 rounded-lg transition-colors ${
-              messageInput.trim()
+              selectedFile || messageInput.trim()
                 ? 'bg-[#FF5F1F] text-black hover:opacity-90'
                 : 'bg-[#333] text-[#9ca3af] cursor-not-allowed'
             }`}
             data-testid="button-send"
           >
-            <Send className="w-5 h-5" />
+            {uploadFileMutation.isPending ? (
+              <div className="w-5 h-5 border-2 border-black/20 border-t-black rounded-full animate-spin" />
+            ) : (
+              <Send className="w-5 h-5" />
+            )}
           </button>
         </div>
         

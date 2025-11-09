@@ -1310,10 +1310,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const messages = await storage.getMessagesByConversation(req.params.id);
-      if (messages.length > 0) {
-        console.log('[DEBUG] Sending messages, first message:', JSON.stringify(messages[0]));
-      }
-      res.json(messages);
+      
+      // Fetch attachments for all messages in one batch
+      const messagesWithAttachments = await Promise.all(
+        messages.map(async (message) => {
+          const attachments = await storage.getAttachmentsByMessage(message.id);
+          return { ...message, attachments };
+        })
+      );
+      
+      res.json(messagesWithAttachments);
     } catch (error) {
       console.error("Failed to get messages:", error);
       res.status(500).json({ message: "Failed to get messages" });

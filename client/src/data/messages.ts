@@ -1,3 +1,17 @@
+export interface Attachment {
+  id: string;
+  messageId: string;
+  kind: string; // "image" | "pdf" | "doc"
+  mime: string;
+  sizeBytes: number;
+  url: string;
+  thumbUrl?: string | null;
+  filename: string;
+  width?: number | null;
+  height?: number | null;
+  uploadedAt: string;
+}
+
 export interface Message {
   id: string;
   conversationId: string;
@@ -5,6 +19,7 @@ export interface Message {
   content: string;
   timestamp: Date;
   isUser: boolean;
+  attachments?: Attachment[];
 }
 
 export interface Conversation {
