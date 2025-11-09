@@ -36,13 +36,16 @@ function transformConversation(
 
 // Transform database message to UI message
 function transformMessage(dbMsg: DbMessage, currentUserId: string): Message {
+  const isUser = dbMsg.senderId === currentUserId;
+  console.log('[DEBUG] Message transform:', { senderId: dbMsg.senderId, currentUserId, isUser });
+  
   return {
     id: dbMsg.id,
     conversationId: dbMsg.conversationId,
     senderId: dbMsg.senderId,
     content: dbMsg.content,
     timestamp: new Date(dbMsg.createdAt),
-    isUser: dbMsg.senderId === currentUserId
+    isUser
   };
 }
 

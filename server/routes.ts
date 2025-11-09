@@ -1304,6 +1304,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const messages = await storage.getMessagesByConversation(req.params.id);
+      if (messages.length > 0) {
+        console.log('[DEBUG] Sending messages, first message:', JSON.stringify(messages[0]));
+      }
       res.json(messages);
     } catch (error) {
       console.error("Failed to get messages:", error);
