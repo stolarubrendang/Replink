@@ -9,6 +9,7 @@ import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { sendApplicationNotification, sendStatusChangeNotification } from "./services/emailService";
 import { insertUserSchema, insertOrgProfileSchema, insertOpportunitySchema, type User, type Opportunity } from "@shared/schema";
 import { z } from "zod";
+import { wsManager } from "./websocket";
 
 const upload = multer({ 
   storage: multer.memoryStorage(),
@@ -1379,6 +1380,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           read: 0,
         });
       }
+
+      // Broadcast message via WebSocket (don't await to avoid blocking response)
+      wsManager.broadcastNewMessage(req.params.id, message).catch(err => {
+        console.error("Failed to broadcast message:", err);
+      });
 
       res.json(message);
     } catch (error) {
