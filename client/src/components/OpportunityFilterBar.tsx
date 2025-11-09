@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, MapPin, DollarSign, Clock, Gift } from "lucide-react";
+import { ChevronDown, MapPin, DollarSign, Clock, Gift, Factory, Search, Sparkles } from "lucide-react";
 
 interface FilterState {
   location: string;
@@ -7,6 +7,7 @@ interface FilterState {
   payRange: string;
   duration: string;
   benefits: string;
+  industry: string;
 }
 
 interface OpportunityFilterBarProps {
@@ -19,10 +20,12 @@ export default function OpportunityFilterBar({ onFiltersChange }: OpportunityFil
     role: "",
     payRange: "",
     duration: "",
-    benefits: ""
+    benefits: "",
+    industry: ""
   });
 
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const updateFilter = (key: keyof FilterState, value: string) => {
     const newFilters = { ...filters, [key]: value };
@@ -35,6 +38,16 @@ export default function OpportunityFilterBar({ onFiltersChange }: OpportunityFil
   const payRanges = ["All Pay Ranges", "$1,500-$2,000", "$2,000-$2,500", "$2,500-$3,000", "$3,000+"];
   const durations = ["All Durations", "3 days", "4 days", "5 days", "6 days", "7 days"];
   const benefitOptions = ["All Benefits", "FLIGHTS", "HOTEL", "BONUS", "TRAINING", "LEADS"];
+  const industries = [
+    "All Industries",
+    "Energy & Solar",
+    "Cable, Telecom & Internet",
+    "Home Improvement & Construction",
+    "Pest Control & Landscaping",
+    "Home Security Systems & Alarms",
+    "Home Services",
+    "Merchant Services & Business Solutions"
+  ];
 
   const FilterDropdown = ({ 
     label, 
@@ -69,7 +82,7 @@ export default function OpportunityFilterBar({ onFiltersChange }: OpportunityFil
           {options.map((option) => (
             <button
               key={option}
-              onClick={() => updateFilter(filterKey, option === `All ${label}s` || option === `All ${label}` ? "" : option)}
+              onClick={() => updateFilter(filterKey, option === options[0] ? "" : option)}
               className="w-full text-left px-4 py-3 text-[#F3F3F3] text-sm hover:bg-[#FF5F1F]/10 hover:text-[#FF5F1F] transition-colors"
               data-testid={`filter-option-${option.toLowerCase().replace(/\s+/g, '-')}`}
             >
@@ -83,7 +96,29 @@ export default function OpportunityFilterBar({ onFiltersChange }: OpportunityFil
 
   return (
     <div className="bg-[#0B0B0C] py-6 border-b border-[#333]" data-testid="opportunity-filter-bar">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        {/* AI Search Bar */}
+        <div className="relative max-w-4xl mx-auto">
+          <div className="relative">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#FF5F1F]" />
+            <Sparkles className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#28D1B4]" />
+            <input
+              type="text"
+              placeholder="Search opportunities... (e.g., solar jobs in Florida over $2k)"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-12 pr-12 py-4 bg-[#1a1a1a] border-2 border-[#333] rounded-xl text-[#F3F3F3] placeholder-[#9ca3af] focus:border-[#FF5F1F] focus:outline-none text-base transition-all"
+              data-testid="ai-search-input"
+            />
+          </div>
+          {searchQuery && (
+            <p className="text-xs text-[#9ca3af] mt-2 ml-4">
+              AI-powered search is coming soon. Use the filters below for now.
+            </p>
+          )}
+        </div>
+
+        {/* Filter Dropdowns */}
         <div className="flex flex-wrap gap-4 items-center">
           <FilterDropdown
             label="Location"
@@ -128,10 +163,18 @@ export default function OpportunityFilterBar({ onFiltersChange }: OpportunityFil
             icon={Gift}
           />
 
-          {(filters.location || filters.role || filters.payRange || filters.duration || filters.benefits) && (
+          <FilterDropdown
+            label="Industry"
+            value={filters.industry}
+            options={industries}
+            filterKey="industry"
+            icon={Factory}
+          />
+
+          {(filters.location || filters.role || filters.payRange || filters.duration || filters.benefits || filters.industry) && (
             <button
               onClick={() => {
-                const resetFilters = { location: "", role: "", payRange: "", duration: "", benefits: "" };
+                const resetFilters = { location: "", role: "", payRange: "", duration: "", benefits: "", industry: "" };
                 setFilters(resetFilters);
                 onFiltersChange(resetFilters);
               }}

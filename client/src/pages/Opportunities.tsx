@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
+import Navigation from "@/components/navigation";
 import OpportunityFilterBar from "@/components/OpportunityFilterBar";
 import OpportunityPosterCard from "@/components/OpportunityPosterCard";
 import { Switch } from "@/components/ui/switch";
@@ -14,6 +15,7 @@ interface FilterState {
   payRange: string;
   duration: string;
   benefits: string;
+  industry: string;
 }
 
 type OpportunityWithScore = Opportunity & { matchScore?: number };
@@ -24,7 +26,8 @@ export default function OpportunitiesPage() {
     role: "",
     payRange: "",
     duration: "",
-    benefits: ""
+    benefits: "",
+    industry: ""
   });
   
   const [showOnlyMatches, setShowOnlyMatches] = useState(false);
@@ -86,12 +89,18 @@ export default function OpportunitiesPage() {
         return false;
       }
 
+      // Industry filter
+      if (filters.industry && opportunity.industry !== filters.industry) {
+        return false;
+      }
+
       return true;
     });
   }, [opportunities, filters]);
 
   return (
     <div className="min-h-screen bg-[#0B0B0C]" data-testid="opportunities-page">
+      <Navigation />
       {/* Page Header */}
       <section className="py-16 bg-[#0B0B0C]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
