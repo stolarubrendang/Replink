@@ -1,9 +1,10 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { Send, Paperclip, FileText, Download, X, Image as ImageIcon } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useWebSocket } from "@/hooks/useWebSocket";
 import type { Conversation, Message, Attachment } from "@/data/messages";
 
 interface ThreadViewProps {
@@ -87,10 +88,27 @@ export default function ThreadView({ conversation, messages, onSendMessage }: Th
   const [messageInput, setMessageInput] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const typingTimeoutRef = useRef<NodeJS.Timeout>();
+  const previousConversationIdRef = useRef<string | null>(null);
   const { toast } = useToast();
+
+  // WebSocket for real-time updates
+  const { send: sendWs } = useWebSocket({
+    onMessage: (message) => {
+      if (message.type === "typing_start" && message.conversationId === conversation?.id) {
+        setIsTyping(true);
+      } else if (message.type === "typing_stop" && message.conversationId === conversation?.id) {
+        setIsTyping(false);
+      } else if (message.type === "new_message" && message.conversationId === conversation?.id) {
+        // Invalidate messages cache to show new message
+        queryClient.invalidateQueries({ queryKey: ["/api/conversations", conversation?.id, "messages"] });
+      }
+    },
+  });
 
   // Auto-scroll to bottom on new messages
   useEffect(() => {
@@ -109,6 +127,14 @@ export default function ThreadView({ conversation, messages, onSendMessage }: Th
     if (messageInput.trim()) {
       onSendMessage(messageInput.trim());
       setMessageInput("");
+      
+      // Send typing stop when message is sent
+      if (conversation?.id) {
+        sendWs({ type: "typing_stop", conversationId: conversation.id });
+      }
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
     }
   };
 
@@ -118,6 +144,67 @@ export default function ThreadView({ conversation, messages, onSendMessage }: Th
       handleSendMessage();
     }
   };
+
+  // Handle typing indicators with debouncing
+  const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const value = e.target.value;
+    setMessageInput(value);
+
+    if (!conversation?.id) return;
+
+    // Send typing_start on first character
+    if (value.length > 0) {
+      sendWs({ type: "typing_start", conversationId: conversation.id });
+
+      // Clear existing timeout
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
+
+      // Set new timeout to send typing_stop after 3 seconds
+      typingTimeoutRef.current = setTimeout(() => {
+        sendWs({ type: "typing_stop", conversationId: conversation.id });
+      }, 3000);
+    } else {
+      // If input is cleared, send typing_stop immediately
+      sendWs({ type: "typing_stop", conversationId: conversation.id });
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
+    }
+  };
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  // Reset typing indicator and send typing_stop when conversation changes
+  useEffect(() => {
+    const currentId = conversation?.id || null;
+    const previousId = previousConversationIdRef.current;
+    
+    // Only act if conversation actually changed
+    if (previousId && previousId !== currentId) {
+      // Send typing_stop to the PREVIOUS conversation
+      sendWs({ type: "typing_stop", conversationId: previousId });
+      
+      // Clear any pending typing timeout
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
+      
+      // Reset typing indicator
+      setIsTyping(false);
+    }
+    
+    // Update the previous conversation ID ref
+    previousConversationIdRef.current = currentId;
+  }, [conversation?.id, sendWs]);
 
   const formatMessageTime = (date: Date) => {
     return formatDistanceToNow(date, { addSuffix: true });
@@ -298,6 +385,25 @@ export default function ThreadView({ conversation, messages, onSendMessage }: Th
             </div>
           </div>
         ))}
+        
+        {/* Typing indicator */}
+        {isTyping && (
+          <div className="flex items-start space-x-3 mb-4 animate-fade-in" data-testid="typing-indicator">
+            <div className="w-8 h-8 rounded-full bg-[#FF5F1F]/20 flex items-center justify-center flex-shrink-0">
+              <span className="text-xs text-[#FF5F1F] font-medium">
+                {conversation?.participantName.charAt(0).toUpperCase()}
+              </span>
+            </div>
+            <div className="max-w-[70%] bg-white/8 text-[#F3F3F3] rounded-xl px-4 py-3">
+              <div className="flex items-center space-x-1">
+                <div className="w-2 h-2 bg-[#9ca3af] rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
+                <div className="w-2 h-2 bg-[#9ca3af] rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
+                <div className="w-2 h-2 bg-[#9ca3af] rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
+              </div>
+            </div>
+          </div>
+        )}
+        
         <div ref={messagesEndRef} />
       </div>
 
@@ -344,7 +450,7 @@ export default function ThreadView({ conversation, messages, onSendMessage }: Th
             <textarea
               ref={textareaRef}
               value={messageInput}
-              onChange={(e) => setMessageInput(e.target.value)}
+              onChange={handleInputChange}
               onKeyPress={handleKeyPress}
               placeholder={`Message ${conversation.participantName}...`}
               className="w-full bg-[#0B0B0C] border border-[#333] rounded-lg px-4 py-3 text-[#F3F3F3] placeholder-[#9ca3af] focus:border-[#FF5F1F] focus:outline-none resize-none min-h-[48px] max-h-32"
