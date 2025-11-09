@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Plus, X, Upload, Trash2, Video } from "lucide-react";
+import { Plus, X, Upload, Trash2, Video, Camera } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
@@ -14,10 +14,12 @@ import { Switch } from "@/components/ui/switch";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Navigation from "@/components/navigation";
+import { AvatarUpload } from "@/components/profile/AvatarUpload";
 import { apiRequest } from "@/lib/queryClient";
 import type { RepProfile, IndustryAchievement, RepAward, FieldGallery } from "@shared/schema";
 
 type BasicStatsData = {
+  photoUrl: string | null;
   introVideoUrl: string | null;
   totalEarnings: number | null;
   doorsKnocked: number | null;
@@ -91,6 +93,7 @@ const TRAVEL_OPTIONS = [
 
 export default function RepProfileEditor() {
   const [basicStats, setBasicStats] = useState<BasicStatsData>({
+    photoUrl: null,
     introVideoUrl: null,
     totalEarnings: null,
     doorsKnocked: null,
@@ -116,6 +119,7 @@ export default function RepProfileEditor() {
   
   const [videoUploadProgress, setVideoUploadProgress] = useState(0);
   const [isUploadingVideo, setIsUploadingVideo] = useState(false);
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   
@@ -172,6 +176,7 @@ export default function RepProfileEditor() {
   useEffect(() => {
     if (repProfile) {
       setBasicStats({
+        photoUrl: repProfile.photoUrl,
         introVideoUrl: repProfile.introVideoUrl,
         totalEarnings: repProfile.totalEarnings,
         doorsKnocked: repProfile.doorsKnocked,
@@ -226,6 +231,23 @@ export default function RepProfileEditor() {
       })));
     }
   }, [existingGallery]);
+
+  // Profile picture upload handler
+  const handleProfilePictureUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploadingPhoto(true);
+    try {
+      const url = await uploadFile(file, "profile-pictures");
+      setBasicStats(prev => ({ ...prev, photoUrl: url }));
+      toast({ title: "Profile picture uploaded successfully!" });
+    } catch (error) {
+      toast({ title: "Failed to upload profile picture", variant: "destructive" });
+    } finally {
+      setIsUploadingPhoto(false);
+    }
+  };
 
   // Video upload handler
   const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -360,6 +382,7 @@ export default function RepProfileEditor() {
     try {
       // 1. Create/Update rep profile
       const profileData = {
+        photoUrl: basicStats.photoUrl || null,
         introVideoUrl: basicStats.introVideoUrl || null,
         totalEarnings: basicStats.totalEarnings || null,
         doorsKnocked: basicStats.doorsKnocked || null,
@@ -491,6 +514,28 @@ export default function RepProfileEditor() {
         {/* Section 1: Basic Stats */}
         <Card className="bg-[#1a1a1a] border-[#333] p-6 mb-6" data-testid="section-basic-stats">
           <h2 className="poster-head text-2xl text-[#F3F3F3] mb-6">BASIC STATS</h2>
+          
+          {/* Profile Picture Upload */}
+          <AvatarUpload
+            value={basicStats.photoUrl}
+            onUpload={async (file) => {
+              setIsUploadingPhoto(true);
+              try {
+                const url = await uploadFile(file, "profile-pictures");
+                setBasicStats(prev => ({ ...prev, photoUrl: url }));
+                toast({ title: "Profile picture uploaded successfully!" });
+              } catch (error) {
+                toast({ title: "Failed to upload profile picture", variant: "destructive" });
+              } finally {
+                setIsUploadingPhoto(false);
+              }
+            }}
+            onRemove={() => setBasicStats(prev => ({ ...prev, photoUrl: null }))}
+            isUploading={isUploadingPhoto}
+            label="Profile Picture"
+            name={user?.displayName || "User"}
+            testId="profile-picture"
+          />
           
           {/* Video Upload */}
           <div className="mb-6">

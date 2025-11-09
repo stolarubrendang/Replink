@@ -1,4 +1,5 @@
 import { formatDistanceToNow } from "date-fns";
+import { AvatarWithFallback } from "@/components/profile/AvatarWithFallback";
 import type { Conversation } from "@/data/messages";
 
 interface ConversationListProps {
@@ -55,10 +56,11 @@ export default function ConversationList({
             <div className="flex items-start space-x-3">
               {/* Avatar */}
               <div className="relative flex-shrink-0">
-                <img
+                <AvatarWithFallback
                   src={conversation.avatar}
-                  alt={conversation.participantName}
-                  className="w-12 h-12 rounded-full object-cover"
+                  name={conversation.participantName}
+                  className="w-12 h-12"
+                  testId={`avatar-${conversation.id}`}
                 />
                 {conversation.unreadCount > 0 && (
                   <div className="absolute -top-1 -right-1 w-5 h-5 bg-[#FF5F1F] rounded-full flex items-center justify-center">

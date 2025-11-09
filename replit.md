@@ -7,6 +7,7 @@ RepLink is a full-stack TypeScript web application connecting top sales represen
 Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (November 9, 2025)
+- **Profile Picture Upload System**: Implemented comprehensive avatar upload and display system. Representatives can upload profile pictures and organizations can upload logos, which are displayed throughout the platform (Messages, Account pages, Conversations). Built reusable AvatarUpload and AvatarWithFallback components with automatic initials fallback when no photo is uploaded.
 - **Messaging System Phase 2**: Implemented production-ready messaging with file attachment support. Organizations can now send onboarding documents, payscales, and PDFs directly to representatives through the messaging interface.
 - **Database Schema Enhancement**: Extended schema with `participants`, `attachments`, and `reactions` tables. Added composite unique indexes on participants (conversationId, userId) and reactions (messageId, userId, emoji), plus foreign key constraint for lastReadMessageId with onDelete: "set null" for data integrity.
 - **File Upload Security**: Implemented comprehensive security hardening including multer 50MB size limit to prevent DoS attacks, authorization checks to verify conversation participation before attachment access, and MIME type validation for supported file types (images, PDFs, Word, Excel).

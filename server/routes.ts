@@ -1279,23 +1279,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const conversations = await storage.getConversationsByUser(user.id);
       
       // Enrich conversations with participant data and last message
-      // TODO: Further optimize by batch-fetching users and using a single query with joins
-      const enriched = await Promise.all(conversations.map(async (conv) => {
-        // For 1:1 conversations, fetch rep and org
-        const rep = conv.repId ? await storage.getUser(conv.repId) : undefined;
-        const org = conv.orgId ? await storage.getUser(conv.orgId) : undefined;
-        
+      const enriched = await Promise.all(conversations.map(async (conv: any) => {
         // Get last message for this conversation (optimized to fetch only last message)
         const lastMessage = await storage.getLastMessageByConversation(conv.id);
         
         // Get unread count for current user
         const unreadCount = await storage.getUnreadMessageCount(conv.id, user.id);
         
+        // Extract avatar URL from profile (photoUrl for reps, logoUrl for orgs)
+        const avatarUrl = conv.otherProfile?.photoUrl || conv.otherProfile?.logoUrl || null;
+        
         return {
-          ...conv,
-          rep,
-          org,
+          id: conv.id,
+          repId: conv.repId,
+          orgId: conv.orgId,
+          opportunityId: conv.opportunityId,
+          otherUser: conv.otherUser,
+          avatarUrl,
           lastMessageContent: lastMessage?.content || "",
+          lastMessageAt: conv.lastMessageAt,
           unreadCount
         };
       }));

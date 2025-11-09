@@ -15,18 +15,14 @@ import type {
 
 // Transform database conversation to UI conversation
 function transformConversation(
-  dbConv: DbConversation & { rep?: User; org?: User; lastMessageContent?: string; unreadCount?: number },
+  dbConv: any, // New API response: { id, repId, orgId, otherUser, avatarUrl, lastMessageContent, unreadCount }
   currentUserId: string
 ): Conversation {
-  // Determine the other participant
-  const isRep = dbConv.repId === currentUserId;
-  const otherParticipant = isRep ? dbConv.org : dbConv.rep;
-  
   return {
     id: dbConv.id,
-    participantName: otherParticipant?.displayName || "Unknown User",
+    participantName: dbConv.otherUser?.displayName || "Unknown User",
     participantOrg: "REPLINK", // TODO: Get from opportunity or org profile
-    avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=40&h=40&fit=crop&crop=face",
+    avatar: dbConv.avatarUrl || null,
     lastMessage: dbConv.lastMessageContent || "",
     lastMessageTime: new Date(dbConv.lastMessageAt),
     unreadCount: dbConv.unreadCount || 0,

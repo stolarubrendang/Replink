@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Navigation from "@/components/navigation";
+import { AvatarUpload } from "@/components/profile/AvatarUpload";
 import { apiRequest } from "@/lib/queryClient";
 import type { OrgProfile, PartnerCompany, OrgRecord } from "@shared/schema";
 
@@ -65,6 +66,7 @@ export default function OrgProfileEditor() {
   const [teamCultureImages, setTeamCultureImages] = useState<string[]>([]);
   
   const [isUploading, setIsUploading] = useState(false);
+  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   
   const { toast } = useToast();
@@ -421,45 +423,27 @@ export default function OrgProfileEditor() {
             
             <div className="space-y-6">
               {/* Logo Upload */}
-              <div>
-                <Label className="text-[#F3F3F3] mb-2 block">Company Logo</Label>
-                {companyOverview.logoUrl ? (
-                  <div className="flex items-center gap-4">
-                    <img 
-                      src={companyOverview.logoUrl} 
-                      alt="Company logo" 
-                      className="w-24 h-24 object-cover rounded-lg border border-[#333]"
-                      data-testid="img-company-logo"
-                    />
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      onClick={handleRemoveLogo}
-                      disabled={isUploading}
-                      data-testid="button-remove-logo"
-                    >
-                      <Trash2 className="w-4 h-4 mr-2" />
-                      Remove
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="relative">
-                    <Input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleLogoUpload}
-                      disabled={isUploading}
-                      className="bg-[#0B0B0C] border-[#333] text-[#F3F3F3]"
-                      data-testid="input-logo-upload"
-                    />
-                    {isUploading && (
-                      <div className="absolute inset-0 flex items-center justify-center bg-[#0B0B0C]/80">
-                        <span className="text-[#F3F3F3] text-sm">Uploading...</span>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
+              <AvatarUpload
+                value={companyOverview.logoUrl}
+                onUpload={async (file) => {
+                  setIsUploadingLogo(true);
+                  try {
+                    const url = await uploadFile(file, "logos");
+                    setCompanyOverview(prev => ({ ...prev, logoUrl: url }));
+                    toast({ title: "Company logo uploaded successfully!" });
+                  } catch (error) {
+                    toast({ title: "Failed to upload logo", variant: "destructive" });
+                  } finally {
+                    setIsUploadingLogo(false);
+                  }
+                }}
+                onRemove={() => setCompanyOverview(prev => ({ ...prev, logoUrl: null }))}
+                isUploading={isUploadingLogo}
+                label="Company Logo"
+                name={user?.displayName || "Company"}
+                aspectRatio="square"
+                testId="company-logo"
+              />
 
               {/* Mission Statement */}
               <div>

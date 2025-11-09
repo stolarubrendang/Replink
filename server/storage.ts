@@ -135,7 +135,7 @@ export interface IStorage {
   // Conversations
   createConversation(conversation: InsertConversation): Promise<Conversation>;
   getConversationById(id: string): Promise<Conversation | undefined>;
-  getConversationsByUser(userId: string): Promise<Conversation[]>;
+  getConversationsByUser(userId: string): Promise<any[]>; // Returns Conversation with joined otherUser and otherProfile
   getConversationByParticipants(repId: string, orgId: string, opportunityId: string): Promise<Conversation | undefined>;
   updateConversationLastMessage(id: string): Promise<Conversation>;
 
@@ -1474,21 +1474,39 @@ export class DbStorage implements IStorage {
   }
 
   async getConversationsByUser(userId: string): Promise<Conversation[]> {
-    const result = await db.select().from(conversations)
-      .where(and(
-        eq(conversations.repId, userId)
-      ))
+    // Query 1: Conversations where user is the rep (need to fetch org profile)
+    const result = await db.select({
+      conversation: conversations,
+      otherUser: users,
+      otherProfile: orgProfiles,
+    }).from(conversations)
+      .leftJoin(users, eq(conversations.orgId, users.id))
+      .leftJoin(orgProfiles, eq(conversations.orgId, orgProfiles.userId))
+      .where(eq(conversations.repId, userId))
       .orderBy(desc(conversations.lastMessageAt));
     
-    const result2 = await db.select().from(conversations)
-      .where(and(
-        eq(conversations.orgId, userId)
-      ))
+    // Query 2: Conversations where user is the org (need to fetch rep profile)
+    const result2 = await db.select({
+      conversation: conversations,
+      otherUser: users,
+      otherProfile: repProfiles,
+    }).from(conversations)
+      .leftJoin(users, eq(conversations.repId, users.id))
+      .leftJoin(repProfiles, eq(conversations.repId, repProfiles.userId))
+      .where(eq(conversations.orgId, userId))
       .orderBy(desc(conversations.lastMessageAt));
     
     // Combine and sort by lastMessageAt
-    const combined = [...result, ...result2];
-    return combined.sort((a, b) => new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime());
+    const combined = [...result.map(r => ({
+      ...r.conversation,
+      otherUser: r.otherUser,
+      otherProfile: r.otherProfile,
+    })), ...result2.map(r => ({
+      ...r.conversation,
+      otherUser: r.otherUser,
+      otherProfile: r.otherProfile,
+    }))];
+    return combined.sort((a: any, b: any) => new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime());
   }
 
   async getConversationByParticipants(repId: string, orgId: string, opportunityId: string): Promise<Conversation | undefined> {
