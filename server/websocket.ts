@@ -155,6 +155,26 @@ class WebSocketManager {
     }
   }
 
+  async broadcastReaction(conversationId: string, messageId: string, reaction: any, action: "add" | "remove") {
+    try {
+      const conversation = await storage.getConversationById(conversationId);
+      if (!conversation) return;
+
+      const participantIds = [conversation.repId, conversation.orgId].filter(Boolean) as string[];
+      
+      const data = {
+        type: action === "add" ? "reaction_added" : "reaction_removed",
+        conversationId,
+        messageId,
+        reaction
+      };
+
+      this.sendToUsers(participantIds, data);
+    } catch (error) {
+      console.error("Failed to broadcast reaction:", error);
+    }
+  }
+
   async broadcastToConversation(
     conversationId: string,
     excludeUserId: string,

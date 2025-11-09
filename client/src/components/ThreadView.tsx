@@ -5,7 +5,10 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useWebSocket } from "@/hooks/useWebSocket";
+import { ReactionPicker } from "@/components/ReactionPicker";
+import { MessageReactions } from "@/components/MessageReactions";
 import type { Conversation, Message, Attachment } from "@/data/messages";
+import type { Reaction } from "@shared/schema";
 
 interface ThreadViewProps {
   conversation: Conversation | null;
@@ -96,6 +99,11 @@ export default function ThreadView({ conversation, messages, onSendMessage }: Th
   const previousConversationIdRef = useRef<string | null>(null);
   const { toast } = useToast();
 
+  // Get current user for reactions
+  const { data: currentUser } = useQuery({
+    queryKey: ["/api/user"],
+  });
+
   // WebSocket for real-time updates
   const { send: sendWs } = useWebSocket({
     onMessage: (message) => {
@@ -105,6 +113,10 @@ export default function ThreadView({ conversation, messages, onSendMessage }: Th
         setIsTyping(false);
       } else if (message.type === "new_message" && message.conversationId === conversation?.id) {
         // Invalidate messages cache to show new message
+        queryClient.invalidateQueries({ queryKey: ["/api/conversations", conversation?.id, "messages"] });
+      } else if (message.type === "reaction_added" && message.conversationId === conversation?.id) {
+        queryClient.invalidateQueries({ queryKey: ["/api/conversations", conversation?.id, "messages"] });
+      } else if (message.type === "reaction_removed" && message.conversationId === conversation?.id) {
         queryClient.invalidateQueries({ queryKey: ["/api/conversations", conversation?.id, "messages"] });
       }
     },
@@ -247,6 +259,26 @@ export default function ThreadView({ conversation, messages, onSendMessage }: Th
     },
   });
 
+  // Add reaction mutation
+  const addReactionMutation = useMutation({
+    mutationFn: async ({ messageId, emoji }: { messageId: string; emoji: string }) => {
+      return apiRequest("POST", `/api/messages/${messageId}/reactions`, { emoji });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/conversations", conversation?.id, "messages"] });
+    }
+  });
+
+  // Remove reaction mutation
+  const removeReactionMutation = useMutation({
+    mutationFn: async ({ messageId, emoji }: { messageId: string; emoji: string }) => {
+      return apiRequest("DELETE", `/api/messages/${messageId}/reactions`, { emoji });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/conversations", conversation?.id, "messages"] });
+    }
+  });
+
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -347,41 +379,63 @@ export default function ThreadView({ conversation, messages, onSendMessage }: Th
             className={`flex ${message.isUser ? 'justify-end' : 'justify-start'}`}
             data-testid={`message-${message.id}`}
           >
-            <div
-              className={`max-w-[70%] rounded-xl px-4 py-3 ${
-                message.isUser
-                  ? 'bg-[#FF5F1F] text-black'
-                  : 'bg-white/8 text-[#F3F3F3]'
-              }`}
-            >
-              {/* Attachments */}
-              {message.attachments && message.attachments.length > 0 && (
-                <div className="mb-3 space-y-2">
-                  {message.attachments.map((attachment) =>
-                    attachment.kind === "image" ? (
-                      <ImageAttachment key={attachment.id} attachment={attachment} isUser={message.isUser} />
-                    ) : (
-                      <AttachmentCard key={attachment.id} attachment={attachment} isUser={message.isUser} />
-                    )
-                  )}
-                </div>
-              )}
-
-              {/* Message content */}
-              {message.content && (
-                <p className="text-sm leading-relaxed" data-testid={`message-content-${message.id}`}>
-                  {message.content}
-                </p>
-              )}
-
-              <p 
-                className={`text-xs mt-2 ${
-                  message.isUser ? 'text-black/70' : 'text-[#9ca3af]'
+            <div className="group relative">
+              <div
+                className={`max-w-[70%] rounded-xl px-4 py-3 ${
+                  message.isUser
+                    ? 'bg-[#FF5F1F] text-black'
+                    : 'bg-white/8 text-[#F3F3F3]'
                 }`}
-                data-testid={`message-timestamp-${message.id}`}
               >
-                {formatMessageTime(message.timestamp)}
-              </p>
+                {/* Attachments */}
+                {message.attachments && message.attachments.length > 0 && (
+                  <div className="mb-3 space-y-2">
+                    {message.attachments.map((attachment) =>
+                      attachment.kind === "image" ? (
+                        <ImageAttachment key={attachment.id} attachment={attachment} isUser={message.isUser} />
+                      ) : (
+                        <AttachmentCard key={attachment.id} attachment={attachment} isUser={message.isUser} />
+                      )
+                    )}
+                  </div>
+                )}
+
+                {/* Message content */}
+                {message.content && (
+                  <p className="text-sm leading-relaxed" data-testid={`message-content-${message.id}`}>
+                    {message.content}
+                  </p>
+                )}
+
+                <p 
+                  className={`text-xs mt-2 ${
+                    message.isUser ? 'text-black/70' : 'text-[#9ca3af]'
+                  }`}
+                  data-testid={`message-timestamp-${message.id}`}
+                >
+                  {formatMessageTime(message.timestamp)}
+                </p>
+              </div>
+
+              {/* Add reaction picker - shows on hover */}
+              <div className="absolute -top-2 right-2">
+                <ReactionPicker onSelectEmoji={(emoji) => addReactionMutation.mutate({ messageId: message.id, emoji })} />
+              </div>
+
+              {/* Show reactions below message */}
+              {currentUser && (
+                <MessageReactions
+                  reactions={message.reactions || []}
+                  currentUserId={currentUser.id}
+                  onReactionClick={(emoji, isUserReaction) => {
+                    if (isUserReaction) {
+                      removeReactionMutation.mutate({ messageId: message.id, emoji });
+                    } else {
+                      addReactionMutation.mutate({ messageId: message.id, emoji });
+                    }
+                  }}
+                />
+              )}
             </div>
           </div>
         ))}

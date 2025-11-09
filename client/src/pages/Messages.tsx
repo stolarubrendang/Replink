@@ -35,7 +35,7 @@ function transformConversation(
 }
 
 // Transform database message to UI message
-function transformMessage(dbMsg: DbMessage & { attachments?: any[] }, currentUserId: string): Message {
+function transformMessage(dbMsg: DbMessage & { attachments?: any[]; reactions?: any[] }, currentUserId: string): Message {
   const isUser = dbMsg.senderId === currentUserId;
   
   return {
@@ -45,7 +45,8 @@ function transformMessage(dbMsg: DbMessage & { attachments?: any[] }, currentUse
     content: dbMsg.content || "", // Handle nullable content for attachment-only messages
     timestamp: new Date(dbMsg.createdAt),
     isUser,
-    attachments: dbMsg.attachments ?? []
+    attachments: dbMsg.attachments ?? [],
+    reactions: dbMsg.reactions ?? []
   };
 }
 

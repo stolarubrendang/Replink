@@ -1323,15 +1323,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const messages = await storage.getMessagesByConversation(req.params.id);
       
-      // Fetch attachments for all messages in one batch
-      const messagesWithAttachments = await Promise.all(
+      // Fetch attachments and reactions for all messages in one batch
+      const messagesWithData = await Promise.all(
         messages.map(async (message) => {
-          const attachments = await storage.getAttachmentsByMessage(message.id);
-          return { ...message, attachments };
+          const [attachments, reactions] = await Promise.all([
+            storage.getAttachmentsByMessage(message.id),
+            storage.getReactionsByMessage(message.id)
+          ]);
+          return { ...message, attachments, reactions };
         })
       );
       
-      res.json(messagesWithAttachments);
+      res.json(messagesWithData);
     } catch (error) {
       console.error("Failed to get messages:", error);
       res.status(500).json({ message: "Failed to get messages" });
@@ -1419,6 +1422,124 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Failed to get attachments:", error);
       res.status(500).json({ message: "Failed to get attachments" });
+    }
+  });
+
+  // Add a reaction to a message
+  app.post("/api/messages/:messageId/reactions", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const { emoji } = req.body;
+
+      if (!emoji) {
+        return res.status(400).json({ message: "Emoji is required" });
+      }
+
+      // Get the message to find its conversation
+      const message = await storage.getMessageById(req.params.messageId);
+      if (!message) {
+        return res.status(404).json({ message: "Message not found" });
+      }
+
+      // Verify user is participant in the conversation
+      const conversation = await storage.getConversationById(message.conversationId);
+      if (!conversation) {
+        return res.status(404).json({ message: "Conversation not found" });
+      }
+
+      if (conversation.repId !== user.id && conversation.orgId !== user.id) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      // Add the reaction (will fail if duplicate due to unique constraint)
+      const reaction = await storage.addReaction({
+        messageId: req.params.messageId,
+        userId: user.id,
+        emoji,
+      });
+
+      // Broadcast reaction to conversation participants
+      wsManager.broadcastReaction(message.conversationId, req.params.messageId, reaction, "add").catch(err => {
+        console.error("Failed to broadcast reaction:", err);
+      });
+
+      res.json(reaction);
+    } catch (error: any) {
+      // Handle duplicate reaction error
+      if (error.message?.includes("unique") || error.code === "23505") {
+        return res.status(400).json({ message: "You already reacted with this emoji" });
+      }
+      console.error("Failed to add reaction:", error);
+      res.status(500).json({ message: "Failed to add reaction" });
+    }
+  });
+
+  // Remove a reaction from a message
+  app.delete("/api/messages/:messageId/reactions", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      const { emoji } = req.body;
+
+      if (!emoji) {
+        return res.status(400).json({ message: "Emoji is required" });
+      }
+
+      // Get the message to find its conversation
+      const message = await storage.getMessageById(req.params.messageId);
+      if (!message) {
+        return res.status(404).json({ message: "Message not found" });
+      }
+
+      // Verify user is participant in the conversation
+      const conversation = await storage.getConversationById(message.conversationId);
+      if (!conversation) {
+        return res.status(404).json({ message: "Conversation not found" });
+      }
+
+      if (conversation.repId !== user.id && conversation.orgId !== user.id) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      await storage.removeReaction(req.params.messageId, user.id, emoji);
+      
+      // Broadcast reaction removal to conversation participants
+      wsManager.broadcastReaction(message.conversationId, req.params.messageId, { userId: user.id, emoji }, "remove").catch(err => {
+        console.error("Failed to broadcast reaction removal:", err);
+      });
+
+      res.json({ message: "Reaction removed" });
+    } catch (error) {
+      console.error("Failed to remove reaction:", error);
+      res.status(500).json({ message: "Failed to remove reaction" });
+    }
+  });
+
+  // Get reactions for a message
+  app.get("/api/messages/:messageId/reactions", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+
+      // Get the message to find its conversation
+      const message = await storage.getMessageById(req.params.messageId);
+      if (!message) {
+        return res.status(404).json({ message: "Message not found" });
+      }
+
+      // Verify user is participant in the conversation
+      const conversation = await storage.getConversationById(message.conversationId);
+      if (!conversation) {
+        return res.status(404).json({ message: "Conversation not found" });
+      }
+
+      if (conversation.repId !== user.id && conversation.orgId !== user.id) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      const reactions = await storage.getReactionsByMessage(req.params.messageId);
+      res.json(reactions);
+    } catch (error) {
+      console.error("Failed to get reactions:", error);
+      res.status(500).json({ message: "Failed to get reactions" });
     }
   });
 

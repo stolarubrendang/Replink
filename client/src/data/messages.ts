@@ -12,6 +12,14 @@ export interface Attachment {
   uploadedAt: string;
 }
 
+export interface Reaction {
+  id: string;
+  messageId: string;
+  userId: string;
+  emoji: string;
+  createdAt: string;
+}
+
 export interface Message {
   id: string;
   conversationId: string;
@@ -20,6 +28,7 @@ export interface Message {
   timestamp: Date;
   isUser: boolean;
   attachments?: Attachment[];
+  reactions?: Reaction[];
 }
 
 export interface Conversation {

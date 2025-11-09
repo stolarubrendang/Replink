@@ -32,6 +32,8 @@ import {
   type InsertAttachment,
   type Participant,
   type InsertParticipant,
+  type Reaction,
+  type InsertReaction,
   users, 
   orgProfiles, 
   repProfiles, 
@@ -49,7 +51,8 @@ import {
   conversations,
   messages,
   attachments,
-  participants
+  participants,
+  reactions
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
@@ -152,6 +155,11 @@ export interface IStorage {
   createAttachment(attachment: InsertAttachment): Promise<Attachment>;
   getAttachmentsByMessage(messageId: string): Promise<Attachment[]>;
   getAttachmentById(id: string): Promise<Attachment | undefined>;
+  
+  // Reactions
+  addReaction(reaction: InsertReaction): Promise<Reaction>;
+  removeReaction(messageId: string, userId: string, emoji: string): Promise<void>;
+  getReactionsByMessage(messageId: string): Promise<Reaction[]>;
 }
 
 export class MemStorage implements IStorage {
@@ -173,6 +181,7 @@ export class MemStorage implements IStorage {
   private messages: Map<string, Message>;
   private attachmentsList: Map<string, Attachment>;
   private participantsList: Map<string, Participant>;
+  private reactionsList: Map<string, Reaction>;
 
   constructor() {
     this.users = new Map();
@@ -190,6 +199,7 @@ export class MemStorage implements IStorage {
     this.messages = new Map();
     this.attachmentsList = new Map();
     this.participantsList = new Map();
+    this.reactionsList = new Map();
     this.initializeData();
   }
 
@@ -1022,6 +1032,47 @@ export class MemStorage implements IStorage {
   async getAttachmentById(id: string): Promise<Attachment | undefined> {
     return this.attachmentsList.get(id);
   }
+
+  // Reaction methods
+  async addReaction(insertReaction: InsertReaction): Promise<Reaction> {
+    // Check for duplicate reaction (same user, message, emoji)
+    const duplicate = Array.from(this.reactionsList.values()).find(
+      (r) => r.messageId === insertReaction.messageId && 
+             r.userId === insertReaction.userId && 
+             r.emoji === insertReaction.emoji
+    );
+    
+    if (duplicate) {
+      throw new Error("Duplicate reaction: You already reacted with this emoji");
+    }
+    
+    const id = randomUUID();
+    const reaction: Reaction = {
+      id,
+      messageId: insertReaction.messageId,
+      userId: insertReaction.userId,
+      emoji: insertReaction.emoji,
+      createdAt: new Date().toISOString(),
+    };
+    this.reactionsList.set(id, reaction);
+    return reaction;
+  }
+
+  async removeReaction(messageId: string, userId: string, emoji: string): Promise<void> {
+    // Find and remove the matching reaction
+    const reactionToRemove = Array.from(this.reactionsList.values()).find(
+      (r) => r.messageId === messageId && r.userId === userId && r.emoji === emoji
+    );
+    if (reactionToRemove) {
+      this.reactionsList.delete(reactionToRemove.id);
+    }
+  }
+
+  async getReactionsByMessage(messageId: string): Promise<Reaction[]> {
+    return Array.from(this.reactionsList.values())
+      .filter((r) => r.messageId === messageId)
+      .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+  }
 }
 
 // Database connection setup
@@ -1581,6 +1632,28 @@ export class DbStorage implements IStorage {
     const result = await db.select().from(attachments)
       .where(eq(attachments.id, id));
     return result[0];
+  }
+
+  // Reaction methods
+  async addReaction(insertReaction: InsertReaction): Promise<Reaction> {
+    const result = await db.insert(reactions).values(insertReaction).returning();
+    return result[0];
+  }
+
+  async removeReaction(messageId: string, userId: string, emoji: string): Promise<void> {
+    await db.delete(reactions)
+      .where(and(
+        eq(reactions.messageId, messageId),
+        eq(reactions.userId, userId),
+        eq(reactions.emoji, emoji)
+      ));
+  }
+
+  async getReactionsByMessage(messageId: string): Promise<Reaction[]> {
+    const result = await db.select().from(reactions)
+      .where(eq(reactions.messageId, messageId))
+      .orderBy(reactions.createdAt);
+    return result;
   }
 }
 
