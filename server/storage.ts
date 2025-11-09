@@ -28,6 +28,8 @@ import {
   type InsertConversation,
   type Message,
   type InsertMessage,
+  type Attachment,
+  type InsertAttachment,
   users, 
   orgProfiles, 
   repProfiles, 
@@ -43,7 +45,8 @@ import {
   applications,
   notifications,
   conversations,
-  messages
+  messages,
+  attachments
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
@@ -132,10 +135,16 @@ export interface IStorage {
 
   // Messages
   createMessage(message: InsertMessage): Promise<Message>;
+  getMessageById(id: string): Promise<Message | undefined>;
   getMessagesByConversation(conversationId: string): Promise<Message[]>;
   getLastMessageByConversation(conversationId: string): Promise<Message | undefined>;
   markMessageAsRead(id: string): Promise<Message>;
   getUnreadMessageCount(conversationId: string, userId: string): Promise<number>;
+  
+  // Attachments
+  createAttachment(attachment: InsertAttachment): Promise<Attachment>;
+  getAttachmentsByMessage(messageId: string): Promise<Attachment[]>;
+  getAttachmentById(id: string): Promise<Attachment | undefined>;
 }
 
 export class MemStorage implements IStorage {
@@ -155,6 +164,7 @@ export class MemStorage implements IStorage {
   private notifications: Map<string, Notification>;
   private conversations: Map<string, Conversation>;
   private messages: Map<string, Message>;
+  private attachmentsList: Map<string, Attachment>;
 
   constructor() {
     this.users = new Map();
@@ -170,6 +180,7 @@ export class MemStorage implements IStorage {
     this.notifications = new Map();
     this.conversations = new Map();
     this.messages = new Map();
+    this.attachmentsList = new Map();
     this.initializeData();
   }
 
@@ -902,6 +913,10 @@ export class MemStorage implements IStorage {
     return message;
   }
 
+  async getMessageById(id: string): Promise<Message | undefined> {
+    return this.messages.get(id);
+  }
+
   async getMessagesByConversation(conversationId: string): Promise<Message[]> {
     return Array.from(this.messages.values())
       .filter((msg) => msg.conversationId === conversationId)
@@ -929,6 +944,36 @@ export class MemStorage implements IStorage {
     return Array.from(this.messages.values()).filter(
       (msg) => msg.conversationId === conversationId && msg.senderId !== userId && msg.read === 0
     ).length;
+  }
+
+  // Attachment methods
+  async createAttachment(insertAttachment: InsertAttachment): Promise<Attachment> {
+    const id = randomUUID();
+    const attachment: Attachment = {
+      id,
+      messageId: insertAttachment.messageId,
+      kind: insertAttachment.kind,
+      mime: insertAttachment.mime,
+      sizeBytes: insertAttachment.sizeBytes,
+      url: insertAttachment.url,
+      filename: insertAttachment.filename,
+      thumbUrl: insertAttachment.thumbUrl ?? null,
+      width: insertAttachment.width ?? null,
+      height: insertAttachment.height ?? null,
+      uploadedAt: new Date().toISOString(),
+    };
+    this.attachmentsList.set(id, attachment);
+    return attachment;
+  }
+
+  async getAttachmentsByMessage(messageId: string): Promise<Attachment[]> {
+    return Array.from(this.attachmentsList.values())
+      .filter((att) => att.messageId === messageId)
+      .sort((a, b) => new Date(a.uploadedAt).getTime() - new Date(b.uploadedAt).getTime());
+  }
+
+  async getAttachmentById(id: string): Promise<Attachment | undefined> {
+    return this.attachmentsList.get(id);
   }
 }
 
@@ -1377,6 +1422,12 @@ export class DbStorage implements IStorage {
     return result[0];
   }
 
+  async getMessageById(id: string): Promise<Message | undefined> {
+    const result = await db.select().from(messages)
+      .where(eq(messages.id, id));
+    return result[0];
+  }
+
   async getMessagesByConversation(conversationId: string): Promise<Message[]> {
     const result = await db.select().from(messages)
       .where(eq(messages.conversationId, conversationId))
@@ -1414,6 +1465,25 @@ export class DbStorage implements IStorage {
     
     // Filter out messages sent by the user
     return result.filter(msg => msg.senderId !== userId).length;
+  }
+
+  // Attachment methods
+  async createAttachment(insertAttachment: InsertAttachment): Promise<Attachment> {
+    const result = await db.insert(attachments).values(insertAttachment).returning();
+    return result[0];
+  }
+
+  async getAttachmentsByMessage(messageId: string): Promise<Attachment[]> {
+    const result = await db.select().from(attachments)
+      .where(eq(attachments.messageId, messageId))
+      .orderBy(attachments.uploadedAt);
+    return result;
+  }
+
+  async getAttachmentById(id: string): Promise<Attachment | undefined> {
+    const result = await db.select().from(attachments)
+      .where(eq(attachments.id, id));
+    return result[0];
   }
 }
 

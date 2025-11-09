@@ -10,7 +10,12 @@ import { sendApplicationNotification, sendStatusChangeNotification } from "./ser
 import { insertUserSchema, insertOrgProfileSchema, insertOpportunitySchema, type User, type Opportunity } from "@shared/schema";
 import { z } from "zod";
 
-const upload = multer({ storage: multer.memoryStorage() });
+const upload = multer({ 
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 50 * 1024 * 1024 // 50MB hard limit
+  }
+});
 
 // Middleware to check if user is authenticated
 function requireAuth(req: Request, res: Response, next: NextFunction) {
@@ -1362,6 +1367,132 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Failed to send message:", error);
       res.status(500).json({ message: "Failed to send message" });
+    }
+  });
+
+  // Get attachments for a message
+  app.get("/api/messages/:messageId/attachments", requireAuth, async (req, res) => {
+    try {
+      const user = req.user as User;
+      
+      // Get the message to find its conversation
+      const message = await storage.getMessageById(req.params.messageId);
+      if (!message) {
+        return res.status(404).json({ message: "Message not found" });
+      }
+      
+      // Verify user is participant in the conversation
+      const conversation = await storage.getConversationById(message.conversationId);
+      if (!conversation) {
+        return res.status(404).json({ message: "Conversation not found" });
+      }
+      
+      if (conversation.repId !== user.id && conversation.orgId !== user.id) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+      
+      const attachments = await storage.getAttachmentsByMessage(req.params.messageId);
+      res.json(attachments);
+    } catch (error) {
+      console.error("Failed to get attachments:", error);
+      res.status(500).json({ message: "Failed to get attachments" });
+    }
+  });
+
+  // Upload attachment and create message
+  app.post("/api/conversations/:id/messages/upload", requireAuth, upload.single("file"), async (req, res) => {
+    try {
+      const user = req.user as User;
+      const { caption } = req.body;
+
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      // Verify user is participant
+      const conversation = await storage.getConversationById(req.params.id);
+      if (!conversation) {
+        return res.status(404).json({ message: "Conversation not found" });
+      }
+
+      if (conversation.repId !== user.id && conversation.orgId !== user.id) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      // File size limit: 10MB for images, 50MB for documents
+      const isImage = req.file.mimetype.startsWith("image/");
+      const maxSize = isImage ? 10 * 1024 * 1024 : 50 * 1024 * 1024;
+      
+      if (req.file.size > maxSize) {
+        return res.status(400).json({ 
+          message: `File too large. Maximum size: ${isImage ? '10MB' : '50MB'}` 
+        });
+      }
+
+      // Validate MIME type
+      const allowedTypes = [
+        "image/jpeg", "image/png", "image/gif", "image/webp",
+        "application/pdf", 
+        "application/msword",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/vnd.ms-excel",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      ];
+
+      if (!allowedTypes.includes(req.file.mimetype)) {
+        return res.status(400).json({ 
+          message: "Unsupported file type. Allowed: images, PDFs, Word, Excel" 
+        });
+      }
+
+      // Upload file to object storage
+      const objectStorage = new ObjectStorageService();
+      const fileUrl = await objectStorage.uploadFile(req.file, "message-attachments");
+
+      // Determine attachment kind
+      let kind = "doc";
+      if (req.file.mimetype.startsWith("image/")) kind = "image";
+      else if (req.file.mimetype === "application/pdf") kind = "pdf";
+
+      // Create message with attachment type
+      const message = await storage.createMessage({
+        conversationId: req.params.id,
+        senderId: user.id,
+        content: caption || null,
+        type: isImage ? "image" : "attachment",
+        read: 0,
+      });
+
+      // Create attachment record
+      const attachment = await storage.createAttachment({
+        messageId: message.id,
+        filename: req.file.originalname,
+        url: fileUrl,
+        mime: req.file.mimetype,
+        sizeBytes: req.file.size,
+        kind,
+      });
+
+      // Update conversation's lastMessageAt
+      await storage.updateConversationLastMessage(req.params.id);
+
+      // Create notification for the other participant
+      const recipientId = user.id === conversation.repId ? conversation.orgId : conversation.repId;
+      if (recipientId) {
+        await storage.createNotification({
+          userId: recipientId,
+          type: "new_message",
+          title: "New Message",
+          message: `${user.displayName} sent you a ${isImage ? 'photo' : 'document'}`,
+          relatedId: conversation.id,
+          read: 0,
+        });
+      }
+
+      res.json({ message, attachment });
+    } catch (error) {
+      console.error("Failed to upload attachment:", error);
+      res.status(500).json({ message: "Failed to upload attachment" });
     }
   });
 
