@@ -1264,8 +1264,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Enrich conversations with participant data and last message
       // TODO: Further optimize by batch-fetching users and using a single query with joins
       const enriched = await Promise.all(conversations.map(async (conv) => {
-        const rep = await storage.getUser(conv.repId);
-        const org = await storage.getUser(conv.orgId);
+        // For 1:1 conversations, fetch rep and org
+        const rep = conv.repId ? await storage.getUser(conv.repId) : undefined;
+        const org = conv.orgId ? await storage.getUser(conv.orgId) : undefined;
         
         // Get last message for this conversation (optimized to fetch only last message)
         const lastMessage = await storage.getLastMessageByConversation(conv.id);
@@ -1344,16 +1345,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Update conversation's lastMessageAt
       await storage.updateConversationLastMessage(req.params.id);
 
-      // Create notification for the other participant
+      // Create notification for the other participant (1:1 only for now)
       const recipientId = user.id === conversation.repId ? conversation.orgId : conversation.repId;
-      await storage.createNotification({
-        userId: recipientId,
-        type: "new_message",
-        title: "New Message",
-        message: `${user.displayName} sent you a message`,
-        relatedId: conversation.id,
-        read: 0,
-      });
+      if (recipientId) {
+        await storage.createNotification({
+          userId: recipientId,
+          type: "new_message",
+          title: "New Message",
+          message: `${user.displayName} sent you a message`,
+          relatedId: conversation.id,
+          read: 0,
+        });
+      }
 
       res.json(message);
     } catch (error) {

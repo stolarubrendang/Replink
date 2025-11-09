@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, jsonb, uniqueIndex } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -204,20 +204,78 @@ export const applicationSettings = pgTable("application_settings", {
 
 export const conversations = pgTable("conversations", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  repId: varchar("rep_id").notNull().references(() => users.id),
-  orgId: varchar("org_id").notNull().references(() => users.id),
-  opportunityId: varchar("opportunity_id").notNull().references(() => opportunities.id),
+  type: text("type").notNull().default("one_to_one"), // "one_to_one" | "group"
+  title: text("title"), // For group conversations
+  repId: varchar("rep_id").references(() => users.id), // Nullable for groups
+  orgId: varchar("org_id").references(() => users.id), // Nullable for groups
+  opportunityId: varchar("opportunity_id").references(() => opportunities.id),
+  createdById: varchar("created_by_id").references(() => users.id), // Nullable during migration
   createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
   lastMessageAt: text("last_message_at").notNull().default(sql`CURRENT_TIMESTAMP`),
 });
+
+export const participants = pgTable("participants", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  conversationId: varchar("conversation_id").notNull().references(() => conversations.id),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  role: text("role").notNull().default("member"), // "owner" | "admin" | "member"
+  lastReadMessageId: varchar("last_read_message_id").references(() => messages.id, { onDelete: "set null" }),
+  notificationsOn: integer("notifications_on").notNull().default(1),
+  joinedAt: text("joined_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+}, (table) => ({
+  // Prevent duplicate participants in the same conversation
+  uniqueParticipant: uniqueIndex("participants_conversation_user_idx").on(table.conversationId, table.userId),
+}));
 
 export const messages = pgTable("messages", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   conversationId: varchar("conversation_id").notNull().references(() => conversations.id),
   senderId: varchar("sender_id").notNull().references(() => users.id),
-  content: text("content").notNull(),
+  type: text("type").notNull().default("text"), // "text" | "attachment" | "system"
+  content: text("content"), // Nullable for attachment-only messages
+  systemData: jsonb("system_data").$type<{
+    type?: "calendly" | "interview_request" | "interview_confirmed" | "interview_proposed" | "interview_declined";
+    calendlyUrl?: string;
+    calendlyTitle?: string;
+    proposedSlots?: string[];
+    timezone?: string;
+    selectedTime?: string;
+  }>(), // For system messages (Calendly, interview requests)
   read: integer("read").notNull().default(0),
   createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+  editedAt: text("edited_at"),
+  deletedAt: text("deleted_at"),
+});
+
+export const attachments = pgTable("attachments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  messageId: varchar("message_id").notNull().references(() => messages.id),
+  kind: text("kind").notNull(), // "image" | "pdf" | "doc" | "video" | "audio"
+  mime: text("mime").notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  url: text("url").notNull(),
+  thumbUrl: text("thumb_url"),
+  filename: text("filename").notNull(),
+  width: integer("width"),
+  height: integer("height"),
+  uploadedAt: text("uploaded_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+
+export const reactions = pgTable("reactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  messageId: varchar("message_id").notNull().references(() => messages.id),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  emoji: text("emoji").notNull(),
+  createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+}, (table) => ({
+  // Prevent duplicate reactions: same user can't react with same emoji twice
+  uniqueReaction: uniqueIndex("reactions_message_user_emoji_idx").on(table.messageId, table.userId, table.emoji),
+}));
+
+export const userProfiles = pgTable("user_profiles", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id).unique(),
+  calendlyUrl: text("calendly_url"),
 });
 
 export const insertUserSchema = createInsertSchema(users).omit({
@@ -294,6 +352,27 @@ export const insertConversationSchema = createInsertSchema(conversations).omit({
 export const insertMessageSchema = createInsertSchema(messages).omit({
   id: true,
   createdAt: true,
+  editedAt: true,
+  deletedAt: true,
+});
+
+export const insertParticipantSchema = createInsertSchema(participants).omit({
+  id: true,
+  joinedAt: true,
+});
+
+export const insertAttachmentSchema = createInsertSchema(attachments).omit({
+  id: true,
+  uploadedAt: true,
+});
+
+export const insertReactionSchema = createInsertSchema(reactions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertUserProfileSchema = createInsertSchema(userProfiles).omit({
+  id: true,
 });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -346,3 +425,15 @@ export type InsertConversation = z.infer<typeof insertConversationSchema>;
 
 export type Message = typeof messages.$inferSelect;
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
+
+export type Participant = typeof participants.$inferSelect;
+export type InsertParticipant = z.infer<typeof insertParticipantSchema>;
+
+export type Attachment = typeof attachments.$inferSelect;
+export type InsertAttachment = z.infer<typeof insertAttachmentSchema>;
+
+export type Reaction = typeof reactions.$inferSelect;
+export type InsertReaction = z.infer<typeof insertReactionSchema>;
+
+export type UserProfile = typeof userProfiles.$inferSelect;
+export type InsertUserProfile = z.infer<typeof insertUserProfileSchema>;
