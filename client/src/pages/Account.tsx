@@ -21,6 +21,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { formatDistanceToNow } from "date-fns";
 import type { RepProfile, OrgProfile, IndustryAchievement, RepAward, FieldGallery, PartnerCompany, OrgRecord, Opportunity, Application } from "@shared/schema";
+import { AvatarWithFallback } from "@/components/profile/AvatarWithFallback";
 
 export default function Account() {
   const { user, repProfile: oldRepProfile, isLoading } = useAuth();
@@ -226,11 +227,11 @@ export default function Account() {
           {/* Hero Header */}
           <div className="flex items-start justify-between mb-8">
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 md:w-20 md:h-20 bg-gradient-to-br from-[#28D1B4] to-[#FF5F1F] rounded-2xl flex items-center justify-center">
-                <span className="text-2xl md:text-3xl font-bold text-white poster-head">
-                  {orgProfile?.logo || user.displayName.substring(0, 2).toUpperCase()}
-                </span>
-              </div>
+              <AvatarWithFallback
+                src={orgProfile?.logoUrl || null}
+                name={user.displayName}
+                className="w-16 h-16 md:w-20 md:h-20"
+              />
               <div>
                 <h1 className="text-2xl md:text-4xl font-bold text-[#F3F3F3] poster-head">{user.displayName}</h1>
                 <div className="flex items-center gap-3 mt-1">
@@ -596,11 +597,11 @@ export default function Account() {
         {/* Hero Header */}
         <div className="flex items-start justify-between mb-8">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 md:w-20 md:h-20 bg-gradient-to-br from-[#28D1B4] to-[#FF5F1F] rounded-2xl flex items-center justify-center">
-              <span className="text-2xl md:text-3xl font-bold text-white poster-head">
-                {user.displayName.substring(0, 2).toUpperCase()}
-              </span>
-            </div>
+            <AvatarWithFallback
+              src={repProfile?.photoUrl || null}
+              name={user.displayName}
+              className="w-16 h-16 md:w-20 md:h-20"
+            />
             <div>
               <h1 className="text-2xl md:text-4xl font-bold text-[#F3F3F3] poster-head">{user.displayName}</h1>
               <div className="flex items-center gap-3 mt-1">
