@@ -519,18 +519,53 @@ export default function RepProfileEditor() {
           <AvatarUpload
             value={basicStats.photoUrl}
             onUpload={async (file) => {
+              if (!user?.id) {
+                toast({ title: "Please wait for profile to load", variant: "destructive" });
+                return;
+              }
+              
               setIsUploadingPhoto(true);
+              let uploadedUrl: string | null = null;
+              
               try {
-                const url = await uploadFile(file, "profile-pictures");
-                setBasicStats(prev => ({ ...prev, photoUrl: url }));
+                // Upload file to object storage
+                uploadedUrl = await uploadFile(file, "profile-pictures");
+                setBasicStats(prev => ({ ...prev, photoUrl: uploadedUrl }));
+                
+                // Auto-save to database immediately (always PUT since profile exists)
+                await apiRequest("PUT", "/api/rep-profile", { photoUrl: uploadedUrl });
+                
+                // Refresh the profile data
+                await queryClient.invalidateQueries({ queryKey: ["/api/rep-profile"] });
+                await queryClient.invalidateQueries({ queryKey: ["/api/conversations"] });
+                
                 toast({ title: "Profile picture uploaded successfully!" });
               } catch (error) {
-                toast({ title: "Failed to upload profile picture", variant: "destructive" });
+                // Rollback local state on save failure
+                setBasicStats(prev => ({ ...prev, photoUrl: basicStats.photoUrl }));
+                toast({ title: "Failed to save profile picture", variant: "destructive" });
               } finally {
                 setIsUploadingPhoto(false);
               }
             }}
-            onRemove={() => setBasicStats(prev => ({ ...prev, photoUrl: null }))}
+            onRemove={async () => {
+              if (!user?.id) return;
+              
+              const previousPhotoUrl = basicStats.photoUrl;
+              setBasicStats(prev => ({ ...prev, photoUrl: null }));
+              
+              try {
+                // Auto-save removal to database
+                await apiRequest("PUT", "/api/rep-profile", { photoUrl: null });
+                await queryClient.invalidateQueries({ queryKey: ["/api/rep-profile"] });
+                await queryClient.invalidateQueries({ queryKey: ["/api/conversations"] });
+                toast({ title: "Profile picture removed" });
+              } catch (error) {
+                // Rollback on failure
+                setBasicStats(prev => ({ ...prev, photoUrl: previousPhotoUrl }));
+                toast({ title: "Failed to remove profile picture", variant: "destructive" });
+              }
+            }}
             isUploading={isUploadingPhoto}
             label="Profile Picture"
             name={user?.displayName || "User"}

@@ -426,18 +426,53 @@ export default function OrgProfileEditor() {
               <AvatarUpload
                 value={companyOverview.logoUrl}
                 onUpload={async (file) => {
+                  if (!user?.id) {
+                    toast({ title: "Please wait for profile to load", variant: "destructive" });
+                    return;
+                  }
+                  
                   setIsUploadingLogo(true);
+                  let uploadedUrl: string | null = null;
+                  
                   try {
-                    const url = await uploadFile(file, "logos");
-                    setCompanyOverview(prev => ({ ...prev, logoUrl: url }));
+                    // Upload file to object storage
+                    uploadedUrl = await uploadFile(file, "logos");
+                    setCompanyOverview(prev => ({ ...prev, logoUrl: uploadedUrl }));
+                    
+                    // Auto-save to database immediately (always PUT since profile exists)
+                    await apiRequest("PUT", "/api/org-profile", { logoUrl: uploadedUrl });
+                    
+                    // Refresh the profile data
+                    await queryClient.invalidateQueries({ queryKey: ["/api/org-profile"] });
+                    await queryClient.invalidateQueries({ queryKey: ["/api/conversations"] });
+                    
                     toast({ title: "Company logo uploaded successfully!" });
                   } catch (error) {
-                    toast({ title: "Failed to upload logo", variant: "destructive" });
+                    // Rollback local state on save failure
+                    setCompanyOverview(prev => ({ ...prev, logoUrl: companyOverview.logoUrl }));
+                    toast({ title: "Failed to save company logo", variant: "destructive" });
                   } finally {
                     setIsUploadingLogo(false);
                   }
                 }}
-                onRemove={() => setCompanyOverview(prev => ({ ...prev, logoUrl: null }))}
+                onRemove={async () => {
+                  if (!user?.id) return;
+                  
+                  const previousLogoUrl = companyOverview.logoUrl;
+                  setCompanyOverview(prev => ({ ...prev, logoUrl: null }));
+                  
+                  try {
+                    // Auto-save removal to database
+                    await apiRequest("PUT", "/api/org-profile", { logoUrl: null });
+                    await queryClient.invalidateQueries({ queryKey: ["/api/org-profile"] });
+                    await queryClient.invalidateQueries({ queryKey: ["/api/conversations"] });
+                    toast({ title: "Company logo removed" });
+                  } catch (error) {
+                    // Rollback on failure
+                    setCompanyOverview(prev => ({ ...prev, logoUrl: previousLogoUrl }));
+                    toast({ title: "Failed to remove company logo", variant: "destructive" });
+                  }
+                }}
                 isUploading={isUploadingLogo}
                 label="Company Logo"
                 name={user?.displayName || "Company"}
