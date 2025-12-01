@@ -2,25 +2,70 @@ import { Storage, File } from "@google-cloud/storage";
 import { Response } from "express";
 import { randomUUID } from "crypto";
 import { Readable } from "stream";
+import fs from "fs";
+import path from "path";
 
 const REPLIT_SIDECAR_ENDPOINT = "http://127.0.0.1:1106";
 
-export const objectStorageClient = new Storage({
-  credentials: {
-    audience: "replit",
-    subject_token_type: "access_token",
-    token_url: `${REPLIT_SIDECAR_ENDPOINT}/token`,
-    type: "external_account",
-    credential_source: {
-      url: `${REPLIT_SIDECAR_ENDPOINT}/credential`,
-      format: {
-        type: "json",
-        subject_token_field_name: "access_token",
+// Local storage directory for development
+const LOCAL_STORAGE_DIR = path.resolve(process.cwd(), "local-uploads");
+
+// Ensure local storage directory exists
+if (!fs.existsSync(LOCAL_STORAGE_DIR)) {
+  fs.mkdirSync(LOCAL_STORAGE_DIR, { recursive: true });
+}
+
+// Only initialize Storage client if running on Replit
+// For local development, this will be null and we'll use local file storage
+let _objectStorageClient: Storage | null = null;
+let _useLocalStorage = false;
+
+try {
+  // Check if we're running on Replit by checking for Replit environment variables
+  // If not on Replit, object storage won't be available (which is fine for local dev)
+  if (process.env.REPL_ID || process.env.REPL_SLUG) {
+    _objectStorageClient = new Storage({
+      credentials: {
+        audience: "replit",
+        subject_token_type: "access_token",
+        token_url: `${REPLIT_SIDECAR_ENDPOINT}/token`,
+        type: "external_account",
+        credential_source: {
+          url: `${REPLIT_SIDECAR_ENDPOINT}/credential`,
+          format: {
+            type: "json",
+            subject_token_field_name: "access_token",
+          },
+        },
+        universe_domain: "googleapis.com",
       },
-    },
-    universe_domain: "googleapis.com",
-  },
-  projectId: "",
+      projectId: "",
+    });
+    console.log("Google Cloud Storage initialized for Replit");
+  } else {
+    _useLocalStorage = true;
+    console.log("Not running on Replit - using local file storage for uploads");
+    console.log(`Local uploads directory: ${LOCAL_STORAGE_DIR}`);
+  }
+} catch (error) {
+  console.warn("Failed to initialize Google Cloud Storage:", error);
+  console.warn("Falling back to local file storage");
+  _useLocalStorage = true;
+}
+
+// Create a proxy that throws a helpful error if object storage is not available
+export const objectStorageClient = new Proxy({} as Storage, {
+  get(target, prop) {
+    if (!_objectStorageClient) {
+      // In production, if not on Replit, we'll use local storage fallback
+      // This error should only occur if someone tries to use GCS methods directly
+      if (process.env.NODE_ENV === "production" && !_useLocalStorage) {
+        throw new Error("Object storage is not available. File uploads will use local storage. For production, consider setting up cloud storage (AWS S3, Google Cloud Storage, etc.).");
+      }
+      throw new Error("Object storage is not available. File uploads are only supported on Replit or with local storage fallback.");
+    }
+    return (_objectStorageClient as any)[prop];
+  }
 });
 
 export class ObjectNotFoundError extends Error {
@@ -81,31 +126,73 @@ export class ObjectStorageService {
     return null;
   }
 
-  async downloadObject(file: File, res: Response, cacheTtlSec: number = 3600) {
+  async downloadObject(file: File | string, res: Response, cacheTtlSec: number = 3600) {
     try {
-      const [metadata] = await file.getMetadata();
-      res.set({
-        "Content-Type": metadata.contentType || "application/octet-stream",
-        "Content-Length": metadata.size,
-        "Cache-Control": `public, max-age=${cacheTtlSec}`,
-      });
+      if (typeof file === "string") {
+        // Local file path
+        const filePath = file;
+        const stats = await fs.promises.stat(filePath);
+        const mimeType = this.getMimeType(filePath);
+        
+        res.set({
+          "Content-Type": mimeType,
+          "Content-Length": stats.size,
+          "Cache-Control": `public, max-age=${cacheTtlSec}`,
+        });
 
-      const stream = file.createReadStream();
+        const stream = fs.createReadStream(filePath);
+        stream.on("error", (err: Error) => {
+          console.error("Stream error:", err);
+          if (!res.headersSent) {
+            res.status(500).json({ error: "Error streaming file" });
+          }
+        });
+        stream.pipe(res);
+      } else {
+        // Object storage file
+        const [metadata] = await file.getMetadata();
+        res.set({
+          "Content-Type": metadata.contentType || "application/octet-stream",
+          "Content-Length": metadata.size,
+          "Cache-Control": `public, max-age=${cacheTtlSec}`,
+        });
 
-      stream.on("error", (err: Error) => {
-        console.error("Stream error:", err);
-        if (!res.headersSent) {
-          res.status(500).json({ error: "Error streaming file" });
-        }
-      });
-
-      stream.pipe(res);
+        const stream = file.createReadStream();
+        stream.on("error", (err: Error) => {
+          console.error("Stream error:", err);
+          if (!res.headersSent) {
+            res.status(500).json({ error: "Error streaming file" });
+          }
+        });
+        stream.pipe(res);
+      }
     } catch (error) {
       console.error("Error downloading file:", error);
       if (!res.headersSent) {
         res.status(500).json({ error: "Error downloading file" });
       }
     }
+  }
+
+  private getMimeType(filePath: string): string {
+    const ext = path.extname(filePath).toLowerCase();
+    const mimeTypes: Record<string, string> = {
+      ".jpg": "image/jpeg",
+      ".jpeg": "image/jpeg",
+      ".png": "image/png",
+      ".gif": "image/gif",
+      ".webp": "image/webp",
+      ".mp4": "video/mp4",
+      ".webm": "video/webm",
+      ".ogg": "video/ogg",
+      ".mov": "video/quicktime",
+      ".pdf": "application/pdf",
+      ".doc": "application/msword",
+      ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      ".xls": "application/vnd.ms-excel",
+      ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    };
+    return mimeTypes[ext] || "application/octet-stream";
   }
 
   async getObjectEntityUploadURL(): Promise<string> {
@@ -131,8 +218,24 @@ export class ObjectStorageService {
   }
 
   async uploadFile(file: any, folder: string = "uploads"): Promise<string> {
-    const privateObjectDir = this.getPrivateObjectDir();
     const fileName = `${randomUUID()}-${file.originalname}`;
+    
+    if (_useLocalStorage) {
+      // Use local file storage
+      const folderDir = path.join(LOCAL_STORAGE_DIR, folder);
+      if (!fs.existsSync(folderDir)) {
+        fs.mkdirSync(folderDir, { recursive: true });
+      }
+      
+      const filePath = path.join(folderDir, fileName);
+      await fs.promises.writeFile(filePath, file.buffer);
+      
+      const publicUrl = `/objects/${folder}/${fileName}`;
+      return publicUrl;
+    }
+    
+    // Use object storage (Replit)
+    const privateObjectDir = this.getPrivateObjectDir();
     const fullPath = `${privateObjectDir}/${folder}/${fileName}`;
     
     const { bucketName, objectName } = parseObjectPath(fullPath);
@@ -165,8 +268,51 @@ export class ObjectStorageService {
     mimeType: string,
     folder: string = "uploads"
   ): { promise: Promise<string>; abort: () => void } {
-    const privateObjectDir = this.getPrivateObjectDir();
     const fileName = `${randomUUID()}-${originalFilename}`;
+    
+    if (_useLocalStorage) {
+      // Use local file storage
+      const folderDir = path.join(LOCAL_STORAGE_DIR, folder);
+      if (!fs.existsSync(folderDir)) {
+        fs.mkdirSync(folderDir, { recursive: true });
+      }
+      
+      const filePath = path.join(folderDir, fileName);
+      const writeStream = fs.createWriteStream(filePath);
+      
+      const promise = new Promise<string>((resolve, reject) => {
+        writeStream.on("error", (err: Error) => {
+          console.error("Local file write error:", err);
+          reject(err);
+        });
+
+        writeStream.on("finish", () => {
+          const publicUrl = `/objects/${folder}/${fileName}`;
+          resolve(publicUrl);
+        });
+
+        stream.on("error", (err: Error) => {
+          console.error("Input stream error:", err);
+          writeStream.destroy();
+          reject(err);
+        });
+
+        stream.pipe(writeStream);
+      });
+
+      const abort = () => {
+        stream.unpipe(writeStream);
+        writeStream.destroy();
+        stream.resume(); // Drain the stream
+        // Try to delete the partial file
+        fs.unlink(filePath, () => {});
+      };
+
+      return { promise, abort };
+    }
+    
+    // Use object storage (Replit)
+    const privateObjectDir = this.getPrivateObjectDir();
     const fullPath = `${privateObjectDir}/${folder}/${fileName}`;
     
     const { bucketName, objectName } = parseObjectPath(fullPath);
@@ -208,7 +354,7 @@ export class ObjectStorageService {
     return { promise, abort };
   }
 
-  async getObjectEntityFile(objectPath: string): Promise<File> {
+  async getObjectEntityFile(objectPath: string): Promise<File | string> {
     if (!objectPath.startsWith("/objects/")) {
       throw new ObjectNotFoundError();
     }
@@ -221,6 +367,20 @@ export class ObjectStorageService {
       throw new ObjectNotFoundError();
     }
 
+    if (_useLocalStorage) {
+      // Use local file storage
+      const relativePath = parts.slice(1).join("/"); // Remove "objects" from path
+      const filePath = path.join(LOCAL_STORAGE_DIR, relativePath);
+      
+      try {
+        await fs.promises.access(filePath, fs.constants.F_OK);
+        return filePath;
+      } catch {
+        throw new ObjectNotFoundError();
+      }
+    }
+
+    // Use object storage (Replit)
     const entityId = parts.slice(1).join("/");
     let entityDir = this.getPrivateObjectDir();
     if (!entityDir.endsWith("/")) {

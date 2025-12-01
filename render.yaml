@@ -1,0 +1,33 @@
+# Render Blueprint Configuration
+# This file configures your RepLink deployment on Render
+# See: https://render.com/docs/blueprint-spec
+
+services:
+  - type: web
+    name: replink
+    env: node
+    plan: starter  # Change to 'standard' or 'pro' for production
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        fromService:
+          type: web
+          name: replink
+          property: port
+      # Add these via Render Dashboard -> Environment:
+      # DATABASE_URL (from PostgreSQL service)
+      # SESSION_SECRET (generate: openssl rand -base64 32)
+      # RESEND_API_KEY (from resend.com)
+      # ADMIN_EMAILS (comma-separated emails)
+      # APP_URL (your Render URL, e.g., https://replink.onrender.com)
+      # ALLOWED_ORIGINS (optional, defaults to APP_URL)
+
+databases:
+  - name: replink-db
+    plan: starter  # Free tier - upgrade for production
+    databaseName: replink
+    user: replink_user
+

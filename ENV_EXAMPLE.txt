@@ -1,0 +1,61 @@
+# RepLink Environment Variables Example
+# Copy this content to a file named .env.example in your project root
+# DO NOT commit actual .env file with real secrets!
+
+# ============================================
+# REQUIRED VARIABLES
+# ============================================
+
+# Database Configuration
+# Get from: Neon (neon.tech), Supabase (supabase.com), or Render PostgreSQL
+DATABASE_URL=postgresql://user:password@host:port/database
+
+# Security Configuration
+# Generate with: openssl rand -base64 32
+# MUST be at least 32 characters in production
+SESSION_SECRET=your-secure-random-session-secret-here-minimum-32-characters
+
+# Email Service Configuration
+# Get your API key from: https://resend.com/api-keys
+RESEND_API_KEY=re_xxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+# Admin Configuration
+# Comma-separated list of admin email addresses
+ADMIN_EMAILS=admin@example.com
+
+# Application URL
+# Your production domain (e.g., https://replink.onrender.com)
+# Used in email links and CORS configuration
+APP_URL=https://your-domain.com
+
+# Environment
+NODE_ENV=production
+
+# ============================================
+# OPTIONAL VARIABLES
+# ============================================
+
+# Server Port (default: 5000)
+# Render will set this automatically, but you can override if needed
+PORT=5000
+
+# CORS Configuration
+# Comma-separated list of allowed origins for CORS
+# If not set, defaults to APP_URL in production
+ALLOWED_ORIGINS=https://your-domain.com,https://www.your-domain.com
+
+# Error Monitoring (Sentry) - Optional
+# Get your DSN from https://sentry.io
+# If not set, errors will only be logged to console
+SENTRY_DSN=https://[key]@[org].ingest.sentry.io/[project]
+
+# Application Version (for error tracking)
+APP_VERSION=1.0.0
+
+# ============================================
+# REPLIT-SPECIFIC (only needed if deploying on Replit)
+# ============================================
+# REPLIT_DOMAINS=https://your-repl-domain.repl.co
+# PUBLIC_OBJECT_SEARCH_PATHS=/bucket-name/public
+# PRIVATE_OBJECT_DIR=/bucket-name/private
+
